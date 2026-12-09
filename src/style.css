@@ -1,0 +1,137 @@
+:root {
+  color-scheme: light;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: #8ecae6;
+  font-family: 'Noto Sans TC', 'PingFang TC', 'Microsoft JhengHei', sans-serif;
+  touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+#game-container {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+#game-container canvas {
+  touch-action: none;
+}
+
+/* ---- 手機觸控操作 ---- */
+#touch-controls {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 10;
+}
+
+#tc-joystick {
+  position: absolute;
+  left: 24px;
+  bottom: 24px;
+  width: 128px;
+  height: 128px;
+  border-radius: 50%;
+  background: rgba(29, 53, 87, 0.35);
+  border: 3px solid rgba(255, 255, 255, 0.6);
+  pointer-events: auto;
+  touch-action: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+#tc-knob {
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.85);
+  border: 2px solid #1d3557;
+  will-change: transform;
+}
+
+#tc-buttons {
+  position: absolute;
+  right: 24px;
+  bottom: 24px;
+  display: flex;
+  gap: 16px;
+  pointer-events: auto;
+}
+
+#tc-buttons button {
+  width: 84px;
+  height: 84px;
+  border-radius: 50%;
+  border: 3px solid rgba(255, 255, 255, 0.7);
+  font-size: 20px;
+  font-weight: 700;
+  color: #fff;
+  font-family: inherit;
+  touch-action: none;
+}
+
+#tc-dash {
+  background: rgba(251, 133, 0, 0.85);
+}
+
+#tc-item {
+  background: rgba(131, 56, 236, 0.85);
+}
+
+#tc-buttons button:active {
+  transform: scale(0.92);
+}
+
+/* ---- 線上加入房間 ---- */
+#online-join {
+  position: fixed;
+  left: 50%;
+  top: 38%;
+  transform: translateX(-50%);
+  display: flex;
+  gap: 8px;
+  z-index: 20;
+}
+
+#oj-code {
+  width: 180px;
+  padding: 12px 14px;
+  font-size: 18px;
+  border: 3px solid #1d3557;
+  border-radius: 10px;
+  text-transform: uppercase;
+  font-family: inherit;
+  letter-spacing: 2px;
+}
+
+#oj-go {
+  padding: 12px 18px;
+  font-size: 16px;
+  border: none;
+  border-radius: 10px;
+  background: #2a9d8f;
+  color: #fff;
+  font-weight: 700;
+  font-family: inherit;
+  cursor: pointer;
+}
+
+#oj-go:active {
+  transform: scale(0.96);
+}
