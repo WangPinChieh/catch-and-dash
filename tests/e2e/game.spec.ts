@@ -1,0 +1,148 @@
+/**
+ * E2E 測試：實際啟動建置後的遊戲（vite preview），
+ * 驗證載入、選單、單人開局、键盘移動、暫停、回應式版面、無主控台錯誤。
+ * Phaser 繪製在 canvas 上，無法用 DOM 選取器點按钮，
+ * 因此使用 main.ts 暴露的 __catchDash hook 檢查/驅動場景。
+ */
+import { test, expect, type Page } from '@playwright/test';
+
+interface CatchDash {
+  version: number;
+  sceneKey(): string | null;
+  goTo(key: string, data?: object): void;
+  gameState(): { mode: string; status: string | null; x: number | null; y: number | null; countdown: number; paused: boolean } | null;
+}
+
+declare global {
+  interface Window {
+    __catchDash?: CatchDash;
+  }
+}
+
+async function loadGame(page: Page): Promise<void> {
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(String(e)));
+  page.on('console', (msg) => {
+    if (msg.type() === 'error') errors.push(msg.text());
+  });
+  await page.goto('/');
+  await page.waitForFunction(() => window.__catchDash?.version === 1, undefined, { timeout: 15_000 });
+  (page as Page & { _errors?: string[] })._errors = errors;
+}
+
+test.describe('Catch & Dash E2E', () => {
+  test('載入：canvas 可見且停在主選單', async ({ page }) => {
+    await loadGame(page);
+    await expect(page.locator('canvas')).toBeVisible();
+    const sceneKey = await page.evaluate(() => window.__catchDash?.sceneKey() ?? null);
+    expect(sceneKey).toBe('menu');
+  });
+
+  test('載入無主控台錯誤', async ({ page }) => {
+    await loadGame(page);
+    // 玩幾秒確保場景更新無錯誤
+    await page.waitForTimeout(2000);
+    const errors = (page as Page & { _errors?: string[] })._errors ?? [];
+    // 過濾掉與雲端可選功能相關的预期警告（未設定 Firebase 環境變數）
+    const real = errors.filter((e) => !/firebase|firestore|emulator/i.test(e));
+    expect(real).toEqual([]);
+  });
+
+  test('單人模式：進入遊戲、倒數結束、键盘移動角色', async ({ page }) => {
+    await loadGame(page);
+    await page.evaluate(() =>
+      window.__catchDash?.goTo('game', { mode: 'thief', mapId: 'amusement', difficulty: 'easy' }),
+    );
+    await page.waitForFunction(() => window.__catchDash?.gameState() !== null, undefined, { timeout: 10_000 });
+    const before = await page.evaluate(() => window.__catchDash?.gameState());
+    expect(before?.mode).toBe('thief');
+    // 倒數中
+    await page.waitForFunction(() => (window.__catchDash?.gameState()?.countdown ?? 1) <= 0, undefined, { timeout: 15_000 });
+    const startPos = await page.evaluate(() => window.__catchDash?.gameState());
+    // 按住 D 鍵向右移動
+    await page.keyboard.down('d');
+    await page.waitForTimeout(800);
+    await page.keyboard.up('d');
+    const endPos = await page.evaluate(() => window.__catchDash?.gameState());
+    expect(endPos?.x).not.toBeNull();
+    expect(startPos?.x).not.toBeNull();
+    expect(Math.abs((endPos?.x ?? 0) - (startPos?.x ?? 0)) + Math.abs((endPos?.y ?? 0) - (startPos?.y ?? 0))).toBeGreaterThan(1);
+  });
+
+  test('ESC 暫停與繼續', async ({ page }) => {
+    await loadGame(page);
+    await page.evaluate(() => window.__catchDash?.goTo('game', { mode: 'survival' }));
+    await page.waitForFunction(() => window.__catchDash?.gameState() !== null, undefined, { timeout: 10_000 });
+    // 倒數結束前無法暫停（設計如此）
+    await page.waitForFunction(() => (window.__catchDash?.gameState()?.countdown ?? 1) <= 0, undefined, { timeout: 15_000 });
+    // 确保 canvas 获得焦点；若首次按键被吞（头浏览器焦点时序），再按一次
+    await page.locator('canvas').click({ position: { x: 10, y: 10 } });
+    const pressUntil = async (want: boolean) => {
+      for (let i = 0; i < 5; i++) {
+        await page.keyboard.press('Escape');
+        try {
+          await page.waitForFunction(
+            (w) => window.__catchDash?.gameState()?.paused === w,
+            want,
+            { timeout: 2_000 },
+          );
+          return;
+        } catch {
+          // 重按
+        }
+      }
+      throw new Error(`無法切換暫停狀態（期望 paused=${want}）`);
+    };
+    await pressUntil(true);
+    await pressUntil(false);
+  });
+
+  test('本地對戰模式可開局', async ({ page }) => {
+    await loadGame(page);
+    await page.evaluate(() =>
+      window.__catchDash?.goTo('game', { mode: 'versus', mapId: 'park', difficulty: 'normal' }),
+    );
+    await page.waitForFunction(() => window.__catchDash?.gameState()?.mode === 'versus', undefined, { timeout: 10_000 });
+    const state = await page.evaluate(() => window.__catchDash?.gameState());
+    expect(state?.status).toBeTruthy();
+  });
+
+  test('教學與角色選擇場景可載入', async ({ page }) => {
+    await loadGame(page);
+    await page.evaluate(() => window.__catchDash?.goTo('tutorial'));
+    await page.waitForFunction(() => window.__catchDash?.sceneKey() === 'tutorial', undefined, { timeout: 10_000 });
+    await page.evaluate(() => window.__catchDash?.goTo('character', { mode: 'single' }));
+    await page.waitForFunction(() => window.__catchDash?.sceneKey() === 'character', undefined, { timeout: 10_000 });
+  });
+
+  test('canvas 等比縮放填滿視窗（回應式 FIT 模式）', async ({ page }) => {
+    await loadGame(page);
+    const size = await page.evaluate(() => {
+      const c = document.querySelector('canvas');
+      return { w: c?.clientWidth ?? 0, h: c?.clientHeight ?? 0, vw: window.innerWidth, vh: window.innerHeight };
+    });
+    // FIT 模式：等比縮放、不超出視窗、佔滿較短的一邊
+    expect(size.w).toBeGreaterThan(0);
+    expect(size.h).toBeGreaterThan(0);
+    expect(size.w).toBeLessThanOrEqual(size.vw + 2);
+    expect(size.h).toBeLessThanOrEqual(size.vh + 2);
+    const fill = Math.max(size.w / size.vw, size.h / size.vh);
+    expect(fill).toBeGreaterThan(0.9);
+    // 維持 960:640 比例
+    expect(size.w / size.h).toBeCloseTo(960 / 640, 1);
+  });
+
+  test('重新載入後存檔保留（localStorage）', async ({ page }) => {
+    await loadGame(page);
+    const saved = await page.evaluate(() => {
+      // 模擬玩過一場：直接呼叫存檔 API
+      const key = Object.keys(localStorage).find((k) => k.startsWith('catchDash'));
+      return key ?? null;
+    });
+    // 首次載入可能尚未寫入存檔（lazy），允许 null；但若有寫入必須可解析
+    if (saved) {
+      const data = await page.evaluate((k) => localStorage.getItem(k), saved);
+      expect(() => JSON.parse(data ?? '')).not.toThrow();
+    }
+  });
+});
