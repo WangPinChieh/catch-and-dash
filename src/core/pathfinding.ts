@@ -2,7 +2,7 @@ import type { MapDef, Point } from './types.ts';
 import { isWallTile } from './maps.ts';
 
 /**
- * A* 尋路（8 向、禁止穿墙角）。回傳 tile 路徑（含終點，不含起點）。
+ * A* 尋路（8 向、禁止穿牆角）。回傳 tile 路徑（含終點，不含起點）。
  * 目標或起點是牆時，退回最近的可達地板格。
  */
 export function findPath(map: MapDef, start: Point, goal: Point): Point[] {
@@ -41,7 +41,7 @@ export function findPath(map: MapDef, start: Point, goal: Point): Point[] {
         const nx = cx + dx;
         const ny = cy + dy;
         if (isWallTile(map, nx, ny)) continue;
-        // 禁止斜向穿過墙角
+        // 禁止斜向穿過牆角
         if (dx !== 0 && dy !== 0 && (isWallTile(map, cx + dx, cy) || isWallTile(map, cx, cy + dy))) continue;
         const nk = key(nx, ny);
         if (closed.has(nk)) continue;

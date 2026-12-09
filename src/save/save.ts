@@ -51,7 +51,7 @@ export function loadSave(): SaveData {
     const parsed = JSON.parse(raw) as Partial<SaveData>;
     if (typeof parsed !== 'object' || parsed === null) return defaultSave();
     if (parsed.version !== SAVE_VERSION) {
-      // 版本不符：保留可迁移字段，其余重设（目前只有 v1）
+      // 版本不符：保留可迁移字段，其余重設（目前只有 v1）
       return defaultSave();
     }
     const base = defaultSave();
@@ -83,7 +83,7 @@ export function resetSave(): SaveData {
   return fresh;
 }
 
-/** 记录一局结果并回传新完成的成就。 */
+/** 記錄一局結果并回傳新完成的成就。 */
 export function recordMatch(
   data: SaveData,
   result: { won: boolean; escaped: boolean; stars: number; survivalScore?: number; dashUses?: number },

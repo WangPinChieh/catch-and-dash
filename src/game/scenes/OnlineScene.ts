@@ -125,7 +125,7 @@ export class OnlineScene extends Phaser.Scene {
       onStatus: (s: ConnectionStatus, detail?: string) => this.onStatus(s, detail),
       onLobby: (lobby: LobbyInfo) => this.onLobby(lobby),
       onEnd: () => {
-        /* GameScene 处理 */
+        /* GameScene 處理 */
       },
       onError: (code, message) => {
         this.setStatus(`⚠️ ${message}`);
@@ -174,7 +174,7 @@ export class OnlineScene extends Phaser.Scene {
       scene: this,
       x: width / 2,
       y: height - 130,
-      label: `🗺️ 换地圖：${MAPS[this.selectedMap as keyof typeof MAPS]?.name ?? this.selectedMap}`,
+      label: `🗺️ 換地圖：${MAPS[this.selectedMap as keyof typeof MAPS]?.name ?? this.selectedMap}`,
       color: 0x8338ec,
       width: 280,
       fontSize: 16,

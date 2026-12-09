@@ -2,7 +2,7 @@ import type { MapDef, Point, TileType } from './types.ts';
 import { TILE } from './types.ts';
 
 /**
- * 地圖以程式化方式產生：外圍牆 + 內部牆方块 + 草叢，
+ * 地圖以程式化方式產生：外圍牆 + 內部牆方塊 + 草叢，
  * 確保環形通道可通過。特殊點（出生點、逃生點）在執行期由
  * 模擬器從可達地板格中隨機挑選，達到「隨機位置 + 安全出生」目標。
  */
@@ -157,7 +157,7 @@ const maze = build({
 /** 公園：開闊草地、樹木方塊與草叢藏身處。 */
 const park = build({
   id: 'park',
-  name: '阳光公園',
+  name: '陽光公園',
   cols: 25,
   rows: 17,
   walls: [

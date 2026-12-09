@@ -8,7 +8,7 @@
 │       │                                                            │
 │  src/game/         UI、觸控、程序化素材、音效（WebAudio 合成）      │
 │  src/core/         純 TS 遊戲邏輯（無 DOM 依賴）                    │
-│    simulation.ts   固定步長權威模擬（移动/碰撞/星星/道具/勝負）      │
+│    simulation.ts   固定步長權威模擬（移動/碰撞/星星/道具/勝負）      │
 │    ai.ts           FSM AI（巡邏→發現→追逐→搜索→return）             │
 │    pathfinding.ts  8 向 A*                                          │
 │    collision.ts    tile 碰撞                                        │
@@ -49,7 +49,7 @@
 - 客戶端只送 `input`（moveX/moveY/dash/useItem，30Hz，clamp 到 [-1,1]）
 - 伺服器跑 Simulation 並每 100ms（10Hz）推送快照
 - 座標、分數、勝負**絕不接受客戶端自報**
-- 快照依每个玩家的視野過濾（`visibleActorsTo`），隱藏角色座標絕不下傳
+- 快照依每個玩家的視野過濾（`visibleActorsTo`），隱藏角色座標絕不下傳
 
 ### 3. 可重現性
 所有隨機性經 `rng.ts`（mulberry32，種子注入）；相同 seed + 輸入序列
@@ -59,13 +59,13 @@
 | 服務 | 未設定時 |
 |------|----------|
 | Firebase | `cloudEnabled()===false`，存檔走 LocalStorage，雲端按鈕顯示「尚未設定」 |
-| Worker WS | 線上多人按鈕顯示「尚未設定」，單人/本機双人不受影響 |
+| Worker WS | 線上多人按鈕顯示「尚未設定」，單人/本機雙人不受影響 |
 
 ### 5. 安全邊界
 - 無自由聊天：僅 `EMOTES` 預定義表情；訊息上限 4KB
 - 一次性房間票證（WebSocket upgrade 用），長效 token 不出現在 URL
 - 房間代碼 6 字元（A-Z2-9，去掉易混淆字元）；猜測/建立有限流
-- AI 不得讀取不可見對手座標（FSM 只用 `canSee` 结果）
+- AI 不得讀取不可見對手座標（FSM 只用 `canSee` 結果）
 
 ## 目錄結構
 
@@ -76,7 +76,7 @@ src/audio/      WebAudio 合成音效
 src/save/       LocalStorage 存檔
 src/online/     Firebase + WS client
 server/src/     Cloudflare Worker（index/room/auth/firestore）
-tests/unit/     Vitest 单元 + 整合（含 miniflare 伺服器整合測試）
+tests/unit/     Vitest 單元 + 整合（含 miniflare 伺服器整合測試）
 tests/e2e/      Playwright E2E（desktop + mobile）
 firebase/       Emulator 設定與 Security Rules
 docs/           專案文件

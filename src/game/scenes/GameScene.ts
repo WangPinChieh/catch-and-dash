@@ -105,7 +105,7 @@ export class GameScene extends Phaser.Scene {
       this.setupOffline();
     }
 
-    // 相机：让整张地图自适应画面
+    // 相機：讓整张地图自適應畫面
     const map = getMap(this.mapId);
     const mapW = map.cols * TILE;
     const mapH = map.rows * TILE;
@@ -115,7 +115,7 @@ export class GameScene extends Phaser.Scene {
 
     this.buildMapLayer(map);
 
-    // 键盘
+    // 鍵盤
     const kb = this.input.keyboard;
     if (kb) {
       this.keys = {
@@ -238,7 +238,7 @@ export class GameScene extends Phaser.Scene {
       this.hudScore = this.add.text(w / 2, 56, '', { ...style, fontSize: '16px', color: '#95d5b2' }).setOrigin(0.5).setScrollFactor(0).setDepth(100);
     }
 
-    // 暂停按钮（右上）
+    // 暫停按钮（右上）
     const pauseBtn = this.add.text(w - 20, 52, '⏸ 暫停', { ...style, fontSize: '16px' })
       .setOrigin(1, 0)
       .setScrollFactor(0)
@@ -259,12 +259,12 @@ export class GameScene extends Phaser.Scene {
     this.tweens.add({ targets: t, alpha: 0, delay: 1800, duration: 400, onComplete: () => t.destroy() });
   }
 
-  // ---------- 主循环 ----------
+  // ---------- 主循環 ----------
 
   update(_time: number, deltaMs: number): void {
     const dt = Math.min(deltaMs / 1000, 0.1);
 
-    // 倒数计时
+    // 倒數計時
     if (this.countdown > 0) {
       const prev = Math.ceil(this.countdown);
       this.countdown -= dt;
@@ -409,7 +409,7 @@ export class GameScene extends Phaser.Scene {
     }
   }
 
-  // ---------- 事件与特效 ----------
+  // ---------- 事件與特效 ----------
 
   private handleSimEvents(events: SimEvent[]): void {
     for (const ev of events) {
@@ -478,7 +478,7 @@ export class GameScene extends Phaser.Scene {
     const sim = this.sim;
     if (!sim) return;
 
-    // 逃生点
+    // 逃生點
     if (sim.escapePoint && !this.escapeSprite) {
       this.escapeSprite = this.add.image(sim.escapePoint.x, sim.escapePoint.y, 'escape').setDepth(5);
       this.tweens.add({ targets: this.escapeSprite, scale: 1.25, yoyo: true, repeat: -1, duration: 500 });
@@ -529,13 +529,13 @@ export class GameScene extends Phaser.Scene {
         view = { sprite, nameText, dashText };
         this.actorViews.set(actor.id, view);
         if (actor.id !== this.localId) {
-          // 加入出生动画
+          // 加入出生動畫
           sprite.setScale(0);
           this.tweens.add({ targets: sprite, scale: 1, duration: 300, ease: 'Back.out' });
         }
       }
       view.sprite.setPosition(actor.x, actor.y);
-      // 草叢隐藏：敌人在草叢且不在近距才变半透明（小朋友容易辨认）
+      // 草叢隱藏：敵人在草叢且不在近距才變半透明（小朋友容易辨認）
       const enemy = local && actor.team !== local.team;
       view.sprite.setAlpha(actor.caught || actor.escaped ? 0.3 : actor.inBush ? (enemy ? 0.45 : 0.8) : 1);
       view.nameText.setPosition(actor.x, actor.y - 26).setVisible(!actor.caught && !actor.escaped);
@@ -615,7 +615,7 @@ export class GameScene extends Phaser.Scene {
     }
   }
 
-  // ---------- 暂停与结算 ----------
+  // ---------- 暫停與結算 ----------
 
   /** E2E 測試用：公開最小對戰狀態。 */
   debugState(): { mode: GameMode; status: string | null; x: number | null; y: number | null; countdown: number; paused: boolean } | null {
@@ -761,7 +761,7 @@ export class GameScene extends Phaser.Scene {
       : this.mode === 'police' ? team === 'police'
       : team === 'thief' ? false : team === 'police';
 
-    // 记录存档与成就（非能力奖励）
+    // 記錄存檔與成就（非能力獎励）
     const save = loadSave();
     const newly = recordMatch(save, {
       won,

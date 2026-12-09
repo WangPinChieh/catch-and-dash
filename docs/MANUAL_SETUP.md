@@ -1,7 +1,7 @@
 # 人工處理事項（MANUAL_SETUP）
 
 以下事項**需要真人帳號/憑證/實體操作**，AI 無法（亦不應）代為完成。
-未完成前，相關功能維持「降級本機模式」，不影響單人與本機双人遊玩。
+未完成前，相關功能維持「降級本機模式」，不影響單人與本機雙人遊玩。
 
 ## 狀態總覽
 
@@ -13,7 +13,7 @@
 | **Firebase 專案與 Emulator 測試** | ⏳ 待人工 | 需 Firebase 帳號；且本機無 Java（Emulator 需 JDK 11+） |
 | **GitHub Pages 首次部署** | ⏳ 待人工 | 需 GitHub repo + Pages 設定 |
 | **WebSocket 端到端驗證** | ⏳ 待部署後 | 需正式 Worker 網址 + 真實瀏覽器雙開測試 |
-| **兒童可用性測試（T205）** | ⏳ 待人工 | 需真实小朋友 + 家長陪同觀察 |
+| **兒童可用性測試（T205）** | ⏳ 待人工 | 需真實小朋友 + 家長陪同觀察 |
 | **免費額度實測（T502）** | ⏳ 待部署後 | 需正式環境 2/4/8 人長時間測試 |
 
 ## 1. Cloudflare Worker 部署
@@ -49,7 +49,7 @@ npx wrangler secret put ALLOWED_ORIGINS   # 填 GitHub Pages 網址
 # 本機無 Java 時：brew install openjdk@21（macOS）
 firebase emulators:start --only auth,firestore
 # 測試案例見 firebase/emulator/ 說明；重點：
-# - 跨帳號存取必須被 Rules 拒绝
+# - 跨帳號存取必須被 Rules 拒絕
 # - 偽造 token 必須 401
 # - 重複結算必須冪等（rewardGrants/{matchId_uid} 去重）
 ```
@@ -58,7 +58,7 @@ firebase emulators:start --only auth,firestore
 
 1. 建立 GitHub repo 並推送
 2. Settings → Pages → Source: **GitHub Actions**
-3. （若启用云端）Settings → Secrets and variables → Actions → Variables 加：
+3. （若啟用雲端）Settings → Secrets and variables → Actions → Variables 加：
    `VITE_FIREBASE_API_KEY`、`VITE_FIREBASE_PROJECT_ID`、`VITE_WS_URL`
 4. 推送 main → 自動部署
 

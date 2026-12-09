@@ -74,7 +74,7 @@ function policeBrain(sim: Simulation, actor: ActorState, _dt: number, params: Di
       }
     }
     if (ai.fsm !== 'chase' && ai.reactionTimer > 0) {
-      // 反应时间内：记录所见位置但暂不追逐（难度差异的体现）
+      // 反應時間内：記錄所見位置但暫不追逐（難度差異的體現）
       ai.lastSeen = { x: target.x, y: target.y };
       ai.lastSeenAt = sim.elapsed;
       return;
@@ -264,7 +264,7 @@ function steerToward(sim: Simulation, actor: ActorState, x: number, y: number): 
     actor.moveY = 0;
     return;
   }
-  // 简单避開正前方牆壁
+  // 簡單避開正前方牆壁
   const ahead = {
     x: actor.x + (dx / len) * TILE * 0.6,
     y: actor.y + (dy / len) * TILE * 0.6,
@@ -272,7 +272,7 @@ function steerToward(sim: Simulation, actor: ActorState, x: number, y: number): 
   const tx = Math.floor(ahead.x / TILE);
   const ty = Math.floor(ahead.y / TILE);
   if (tileAt(sim.map, tx, ty) === 1) {
-    // 卡墙时沿路径走；没有路径则停下重算
+    // 卡牆時沿路径走；没有路径则停下重算
     if (sim.tick % 30 === 0) setPathWorld(sim, actor, { x, y });
     actor.moveX = 0;
     actor.moveY = 0;

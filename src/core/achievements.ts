@@ -1,4 +1,4 @@
-/** 最小存檔介面（避免 core 相依 save 模块，server 与前端共用 core）。 */
+/** 最小存檔介面（避免 core 相依 save 模塊，server 與前端共用 core）。 */
 export interface AchievementHost {
   stats: { matches: number; wins: number; dashUses: number };
   achievements: Record<string, number>;
@@ -6,7 +6,7 @@ export interface AchievementHost {
 }
 
 /**
- * 成就定義：全部為非能力型獎勵（帽子、服装、稱號），無付費或抽獎機制。
+ * 成就定義：全部為非能力型獎勵（帽子、服裝、稱號），無付費或抽獎機制。
  */
 export interface AchievementDef {
   id: string;

@@ -177,7 +177,7 @@ export function withinSizeLimit(bytes: number): boolean {
 /** 暱稱過濾：移除控制字符與 HTML 特殊字符，截斷 16 字元（server 與前端共用）。 */
 export function sanitizeName(name: unknown): string | null {
   if (typeof name !== 'string') return null;
-  // eslint-disable-next-line no-control-regex -- 过滤控制字符是安全需求
+  // eslint-disable-next-line no-control-regex -- 過濾控制字符是安全需求
   const cleaned = name.replace(/[\u0000-\u001f\u007f]/g, '').replace(/[<>]/g, '').trim().slice(0, 16);
   if (cleaned.length < 1) return null;
   return cleaned;

@@ -40,7 +40,7 @@ function collides(map: MapDef, cx: number, cy: number, r: number): boolean {
   for (let ty = minTy; ty <= maxTy; ty++) {
     for (let tx = minTx; tx <= maxTx; tx++) {
       if (!isWallTile(map, tx, ty)) continue;
-      // 圆与 AABB 最接近点距离
+      // 圓與 AABB 最接近點距離
       const closestX = Math.max(tx * TILE, Math.min(cx, (tx + 1) * TILE));
       const closestY = Math.max(ty * TILE, Math.min(cy, (ty + 1) * TILE));
       const ddx = cx - closestX;
@@ -70,7 +70,7 @@ function resolveAxis(
   return from;
 }
 
-/** 两点之间视线是否被墙阻挡（网格 DDA）。 */
+/** 兩點之間视線是否被牆阻挡（网格 DDA）。 */
 export function hasLineOfSight(map: MapDef, x0: number, y0: number, x1: number, y1: number): boolean {
   const t0x = x0 / TILE;
   const t0y = y0 / TILE;
@@ -110,7 +110,7 @@ export function hasLineOfSight(map: MapDef, x0: number, y0: number, x1: number, 
   return true;
 }
 
-/** 两点距离（像素）。 */
+/** 兩點距離（像素）。 */
 export function dist(x0: number, y0: number, x1: number, y1: number): number {
   const dx = x1 - x0;
   const dy = y1 - y0;

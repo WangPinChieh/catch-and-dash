@@ -59,7 +59,7 @@ export class CharacterScene extends Phaser.Scene {
       this.previewSprites.push(name);
     }
 
-    // 难度
+    // 難度
     const diffs: { id: Difficulty; label: string }[] = [
       { id: 'easy', label: '簡單 🌱' },
       { id: 'normal', label: '普通 🌿' },
@@ -108,7 +108,7 @@ export class CharacterScene extends Phaser.Scene {
       });
     });
 
-    // 生存模式按钮（仅单人）
+    // 生存模式按钮（僅單人）
     if (this.mode === 'single') {
       makeButton({
         scene: this,

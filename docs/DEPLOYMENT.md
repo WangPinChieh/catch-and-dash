@@ -6,7 +6,7 @@
 ## 0. 前置檢查（正式發布檢查清單）
 
 - [ ] `npm run test:all` 全綠
-- [ ] 無秘密进入 Git（`git log -p | grep -i "key\|secret\|token"` 抽查；金鑰只經環境變數/secrets）
+- [ ] 無秘密進入 Git（`git log -p | grep -i "key\|secret\|token"` 抽查；金鑰只經環境變數/secrets）
 - [ ] 無外部素材授權問題（所有素材程序化生成）
 - [ ] 無付費服務啟用（Cloudflare Free、Firebase Spark、GitHub Free）
 - [ ] 無公開配對（只有私人房間代碼）
@@ -15,7 +15,7 @@
 ## 1. GitHub Pages（前端）
 
 ```bash
-npm run build   # 产出 dist/，vite base='./' 相對路徑，子路徑安全
+npm run build   # 產出 dist/，vite base='./' 相對路徑，子路徑安全
 ```
 
 ### 方式 A：GitHub Actions（推薦，已附 workflow）
@@ -29,7 +29,7 @@ npm run build   # 产出 dist/，vite base='./' 相對路徑，子路徑安全
 
 ```bash
 npm run build
-npx gh-pages -d dist   # 或手動上传 dist/ 到 gh-pages 分支
+npx gh-pages -d dist   # 或手動上傳 dist/ 到 gh-pages 分支
 ```
 
 ## 2. Cloudflare Workers（線上多人，選用）
@@ -50,7 +50,7 @@ cd server
 npx wrangler secret put ALLOWED_ORIGINS
 # 值：https://<user>.github.io,http://localhost:5173
 
-npx wrangler secret put FIREBASE_PROJECT_ID       # 若启用云端存檔
+npx wrangler secret put FIREBASE_PROJECT_ID       # 若啟用雲端存檔
 npx wrangler secret put FIREBASE_API_KEY
 npx wrangler secret put FIREBASE_SERVICE_ACCOUNT_JSON  # 最小權限服務帳戶 JSON
 ```
@@ -100,11 +100,11 @@ VITE_FIREBASE_PROJECT_ID=...
 
 | 服務 | 免費額度（查核日 2026-06） | 超限行為 |
 |------|---------------------------|----------|
-| Cloudflare Workers Free | 100k 請求/日 | 直接拒绝（不會计费） |
-| Workers Free DO | 10k 請求/日（SQLite DO） | 拒绝請求 |
-| Firebase Spark | Firestore 50k 讀/寫/日、1GiB 儲存 | 拒绝寫入（不會计费） |
+| Cloudflare Workers Free | 100k 請求/日 | 直接拒絕（不會計費） |
+| Workers Free DO | 10k 請求/日（SQLite DO） | 拒絕請求 |
+| Firebase Spark | Firestore 50k 讀/寫/日、1GiB 儲存 | 拒絕寫入（不會計費） |
 
-**所有服務超限均為「拒绝」而非「計費」，只要不主动升级付费方案，帳單恒為 NT$0。**
+**所有服務超限均為「拒絕」而非「計費」，只要不主動升级付費方案，帳單恒為 NT$0。**
 估算與實測記錄見 `docs/PROGRESS.md` 與 `MANUAL_SETUP.md`。
 
 ## 6. CORS / 網域

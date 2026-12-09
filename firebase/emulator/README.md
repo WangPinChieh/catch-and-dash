@@ -19,16 +19,16 @@ firebase emulators:start --only auth,firestore
 | 1 | 使用者 A 嘗試讀 users/{B_uid} | Rules 拒绝（PERMISSION_DENIED） |
 | 2 | 使用者 A 寫 matches/{anyId} | 拒绝（僅 Worker 可寫） |
 | 3 | 使用者 A 寫 rewardGrants/{anyId} | 拒绝 |
-| 4 | 伪造/过期 ID token 打 Worker | 401（Worker 驗證 RS256/issuer/aud/exp） |
+| 4 | 伪造/過期 ID token 打 Worker | 401（Worker 驗證 RS256/issuer/aud/exp） |
 | 5 | 同一 matchId 重複結算 | rewardGrants/{matchId_uid} 冪等，不重複發獎 |
-| 6 | 离线（關 Emulator）開遊戲 | 本機模式正常，無錯誤提示堆疊 |
+| 6 | 離線（關 Emulator）開遊戲 | 本機模式正常，無錯誤提示堆疊 |
 | 7 | 額度耗盡模擬（大量寫入） | Firestore 拒绝寫入；遊戲可續玩，結算顯示「未同步」 |
 | 8 | 清除瀏覽器 localStorage + IndexedDB | 匿名帳號遺失提示已顯示（T402） |
 
-## 连接 Emulator（前端开发）
+## 連接 Emulator（前端開發）
 
 ```ts
-// 开发时用：
+// 開發時用：
 import { getAuth, connectAuthEmulator } from 'firebase/auth';
 import { getFirestore, connectFirestoreEmulator } from 'firebase/firestore';
 connectAuthEmulator(getAuth(), 'http://127.0.0.1:9099');

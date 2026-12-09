@@ -5,7 +5,7 @@
 ## [Unpublished] - 0.1.0（Phase 1–3 開發完成）
 
 ### Added
-- 项目骨架：Vite + TypeScript strict + Phaser 3 + ESLint + Vitest + Playwright
+- 項目骨架：Vite + TypeScript strict + Phaser 3 + ESLint + Vitest + Playwright
 - 核心邏輯（純 TS，前端/伺服器共用）：固定步長模擬、8 向 A*、tile 碰撞、
   mulberry32 種子亂數、三張地圖（遊樂園/迷宮/公園，含連通性驗證）、
   FSM AI（巡邏/發現/追逐/搜索/逃脫，三難度）、協定定義與 sanitize
@@ -28,7 +28,7 @@
 - amusement/maze 地圖逃生點與出生點落在牆內（連通性測試發現）
 - AI 反應時間未依難度初始化，easy/hard 無差異
 - Worker `COORDINATOR.getByName()` 不相容 → 改 `get(idFromName())`
-- 過長暱稱被整組拒絕 → 改為過濾後截斷（儿童友善）
+- 過長暱稱被整組拒絕 → 改為過濾後截斷（兒童友善）
 
 ### Security
 - 無自由聊天（僅預定義表情）；訊息上限 4KB；輸入 clamp

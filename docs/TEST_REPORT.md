@@ -11,22 +11,22 @@
 
 | 類別 | 工具 | 數量 | 結果 |
 |------|------|------|------|
-| 单元（core/save/protocol） | Vitest | 62 | ✅ 全通過 |
+| 單元（core/save/protocol） | Vitest | 62 | ✅ 全通過 |
 | 伺服器整合（miniflare） | Vitest + Miniflare 3 | 12 | ✅ 全通過 |
 | 多人同步/雲端降級/建置 | Vitest | 10 | ✅ 全通過 |
-| **合计** | | **80 tests / 12 files** | ✅ |
+| **合計** | | **80 tests / 12 files** | ✅ |
 | E2E（desktop + mobile） | Playwright | 16（8×2） | ✅ 全通過（retries=0） |
 
-## 单元測試覆盖明細
+## 單元測試覆盖明細
 
 | 檔案 | 測試數 | 覆盖 |
 |------|--------|------|
 | rng.test.ts | 6 | mulberry32 确定性、分佈、種子隔絕 |
 | maps.test.ts | 6 | 三張地圖連通性、出生點/星星/逃生點合法、tile 存取 |
-| collision.test.ts | 5 | tile 碰撞、墙阻擋、邊界 |
+| collision.test.ts | 5 | tile 碰撞、牆阻擋、邊界 |
 | pathfinding.test.ts | 4 | A* 可達、不可達回傳、避牆、最短路徑合理性 |
-| simulation.test.ts | 14 | 移动、衝刺冷卻、星星收集、道具、勝負、逃脫、時間結束 |
-| ai.test.ts | 5 | FSM 转换、反應時間難度差異、草叢躲藏、不可見不追蹤 |
+| simulation.test.ts | 14 | 移動、衝刺冷卻、星星收集、道具、勝負、逃脫、時間結束 |
+| ai.test.ts | 5 | FSM 轉換、反應時間難度差異、草叢躲藏、不可見不追蹤 |
 | protocol.test.ts | 8 | 房間代碼格式、訊息 sanitize、大小限制、輸入 clamp、版本檢查 |
 | save.test.ts | 9 | 存檔讀寫、版本遷移、損毀重設、成就觸發 |
 | multiplayer-sync.test.ts | 4 | 确定性同步、seed 可重現、視野過濾、惡意輸入 |
@@ -47,7 +47,7 @@
 ## E2E 測試明細（Playwright，desktop + mobile 各跑一次）
 
 1. 載入：canvas 可見、停在主選單（`__catchDash.sceneKey()==='menu'`）
-2. 載入無主控台錯誤（過濾未設定 Firebase 的预期警告）
+2. 載入無主控台錯誤（過濾未設定 Firebase 的預期警告）
 3. 單人模式：開局 → 倒數結束 → 按住 D 鍵角色實際移動（座標變化）
 4. ESC 暫停與繼續（倒數中不可暫停為設計行為）
 5. 本機對戰模式可開局
@@ -55,12 +55,12 @@
 7. canvas 等比縮放（FIT）：不超出視窗、佔滿較短邊、維持 960:640
 8. localStorage 存檔可解析
 
-## 测试过程中发现并修复的真实 bug
+## 測試過程中發現并修複的真實 bug
 
 1. **地圖 bug**：amusement 逃生點 `(12,8)` 落在中央牆內 → 改 `(12,6)`；maze 逃生點 `(22,8)` → `(22,9)`；移除牆上出生點。`checkConnectivity` 三張地圖全 ok。
 2. **AI 難度 bug**：`reactionTimer` 初始化為 0 導致 easy/hard 無差異 → 初始化為難度值；AI 在反應期間只記錄最後可見位置、不追逐。
 3. **Worker DO API bug**：`COORDINATOR.getByName()` 在 workerd 不可用 → 改 `get(idFromName('global'))`。
-4. **暱稱過濾 bug**：過長暱稱被整組拒绝（對小朋友不友善）→ 改為過濾控制字符/`<`/`>` 後截斷 16 字元。
+4. **暱稱過濾 bug**：過長暱稱被整組拒絕（對小朋友不友善）→ 改為過濾控制字符/`<`/`>` 後截斷 16 字元。
 
 ## 未執行（需人工/正式環境，見 MANUAL_SETUP.md）
 
@@ -74,7 +74,7 @@
 
 ```bash
 npm install
-npm run lint && npm run typecheck     # 静态检查
+npm run lint && npm run typecheck     # 静态檢查
 npm run test                          # 80 unit/整合測試
 npm run build                         #  production build
 npx playwright install chromium       # 首次

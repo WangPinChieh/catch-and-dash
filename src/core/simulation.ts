@@ -55,7 +55,7 @@ export class Simulation {
 
   private setup(): void {
     const map = this.map;
-    // 随机逃生点（远离小偷出生点）
+    // 隨機逃生點（远離小偷出生點）
     const escapeCandidates = map.escapeSpots.filter(
       (e) => !map.spawnThief.some((s) => Math.abs(s.x - e.x) + Math.abs(s.y - e.y) < 4),
     );
@@ -119,7 +119,7 @@ export class Simulation {
       if (cfg.aiKind === 'policeAI') this.aiPoliceCount++;
     }
 
-    // 随机星星位置：离所有出生点至少 4 格的地板
+    // 隨機星星位置：離所有出生點至少 4 格的地板
     const spawnTiles = [...map.spawnThief, ...map.spawnPolice, this.escapePoint];
     const candidates: Point[] = [];
     for (let y = 1; y < map.rows - 1; y++) {
@@ -192,7 +192,7 @@ export class Simulation {
     this.checkWinCondition();
   }
 
-  /** 触发衝刺（AI 使用） */
+  /** 觸發衝刺（AI 使用） */
   triggerDash(actor: ActorState): void {
     if (actor.caught || actor.escaped) return;
     if (actor.dashCooldown <= 0 && actor.dashTimer <= 0) {
@@ -344,7 +344,7 @@ export class Simulation {
   }
 
   private updateItems(dt: number): void {
-    // 地面道具：拾取与香蕉皮
+    // 地面道具：拾取與香蕉皮
     for (let i = this.items.length - 1; i >= 0; i--) {
       const item = this.items[i];
       if (!item) continue;
@@ -373,7 +373,7 @@ export class Simulation {
         }
       }
     }
-    // 道具重生计时
+    // 道具重生計時
     this.itemRespawnTimer -= dt;
     if (this.itemRespawnTimer <= 0) {
       this.itemRespawnTimer = BALANCE.itemRespawnSec;
@@ -411,7 +411,7 @@ export class Simulation {
           this.events.push({ type: 'escape', actorId: thief.id, x: ex, y: ey });
         }
       }
-      // 合作救援：队友小偷碰触监牢
+      // 合作救援：隊友小偷碰觸監牢
       if (this.config.mode === 'coop' && this.map.jail && thief.team === 'thief' && !thief.caught && !thief.escaped) {
         const jx = (this.map.jail.x + 0.5) * TILE;
         const jy = (this.map.jail.y + 0.5) * TILE;
@@ -434,7 +434,7 @@ export class Simulation {
     if (this.config.mode === 'infection') {
       thief.team = 'police';
       this.events.push({ type: 'infected', actorId: thief.id, x: thief.x, y: thief.y });
-      // 移动到最近警察出生点附近
+      // 移動到最近警察出生點附近
       const spawn = this.map.spawnPolice[0] ?? { x: 2, y: 2 };
       thief.x = (spawn.x + 0.5) * TILE;
       thief.y = (spawn.y + 0.5) * TILE;
@@ -510,7 +510,7 @@ export class Simulation {
     }
   }
 
-  /** 观察者可否看见目标（视野 + 墙遮挡 + 草叢躲藏）。AI 与客户端共用。 */
+  /** 觀察者可否看見目标（视野 + 牆遮挡 + 草叢躲藏）。AI 與客戶端共用。 */
   canSee(observer: ActorState, target: ActorState): boolean {
     if (observer.caught || observer.escaped || target.caught || target.escaped) return false;
     const params = observer.ai ? DIFFICULTY_PARAMS[this.config.difficulty] : null;
@@ -521,7 +521,7 @@ export class Simulation {
     return hasLineOfSight(this.map, observer.x, observer.y, target.x, target.y);
   }
 
-  /** 依玩家视野过滤可见角色（线上模式快照用；隐藏角色不传送坐标）。 */
+  /** 依玩家视野過濾可見角色（線上模式快照用；隱藏角色不傳送坐标）。 */
   visibleActorsTo(actorId: string): ActorState[] {
     const me = this.getActor(actorId);
     if (!me) return [];

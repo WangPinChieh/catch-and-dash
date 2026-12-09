@@ -18,13 +18,13 @@ const config: Phaser.Types.Core.GameConfig = {
     height: 640,
   },
   scene: [BootScene, MenuScene, TutorialScene, CharacterScene, OnlineScene, GameScene],
-  audio: { noAudio: true }, // 音效由 WebAudio SoundManager 处理
+  audio: { noAudio: true }, // 音效由 WebAudio SoundManager 處理
   render: { antialias: true, pixelArt: false },
 };
 
 const game = new Phaser.Game(config);
 
-// E2E 測試用最小除錯接口（不暂露敏感信息）
+// E2E 測試用最小除錯接口（不暫露敏感信息）
 (window as unknown as Record<string, unknown>).__catchDash = {
   version: 1,
   sceneKey: () => game.scene.getScenes(true)[0]?.scene.key ?? null,

@@ -36,7 +36,7 @@ export class TutorialScene extends Phaser.Scene {
       y += 62;
     }
 
-    makeText(this, width / 2, y + 6, '—— 电脑操作 ——', 18, '#1d3557');
+    makeText(this, width / 2, y + 6, '—— 電腦操作 ——', 18, '#1d3557');
     makeText(
       this,
       width / 2,

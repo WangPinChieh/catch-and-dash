@@ -114,7 +114,7 @@ export function generateTextures(scene: Phaser.Scene): void {
   g.lineBetween(22, 4, 28, 4);
   g.generateTexture('item-shoes', 32, 32);
 
-  // 角色（依索引 + 队伍 + 帽子）
+  // 角色（依索引 + 隊伍 + 帽子）
   for (let i = 0; i < CHAR_COLORS.length; i++) {
     generateCharacter(g, `char-${i}-thief`, CHAR_COLORS[i] as number, false, null);
     generateCharacter(g, `char-${i}-police`, CHAR_COLORS[i] as number, true, null);
@@ -150,7 +150,7 @@ function generateCharacter(
   hatColor: number | null,
 ): void {
   g.clear();
-  // 身体
+  // 身體
   g.fillStyle(bodyColor);
   g.fillCircle(16, 22, 13);
   g.lineStyle(2, 0x333333, 0.35);
@@ -177,7 +177,7 @@ function generateCharacter(
     g.fillStyle(0xffd60a);
     g.fillCircle(16, 7, 3);
   } else if (hatColor === null) {
-    // 小偷条纹帽 + 眼罩
+    // 小偷條纹帽 + 眼罩
     g.fillStyle(0x333333);
     g.fillRoundedRect(7, 12, 18, 5, 2);
     g.fillStyle(0x444444);
@@ -185,7 +185,7 @@ function generateCharacter(
     g.fillStyle(0xcccccc);
     g.fillRect(6, 8, 20, 2);
   } else {
-    // 小偷条纹帽
+    // 小偷條纹帽
     g.fillStyle(0x333333);
     g.fillRoundedRect(7, 12, 18, 5, 2);
   }

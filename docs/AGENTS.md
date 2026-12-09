@@ -7,12 +7,12 @@
 1. **不可捏造測試結果**：TEST_REPORT/PROGRESS 只記錄實際執行通過的內容。
 2. **不可為過測試而刪測試或降標準**：測試失敗先修產品碼，真的測錯才改測試並在 commit message 說明。
 3. **不可用 placeholder/假資料**：功能要嘛實作、要嘛明確標記「待人工」並寫入 MANUAL_SETUP.md。
-4. **金鑰不进 Git**：一律環境變數（前端 `VITE_*`）或 `wrangler secret`（後端）。
+4. **金鑰不進 Git**：一律環境變數（前端 `VITE_*`）或 `wrangler secret`（後端）。
    `.env` 已在 .gitignore；只有 `.env.example` 入庫。
 5. **不啟用付費服務**：Cloudflare Free / Firebase Spark / GitHub Free。
    任何需要升級的動作都要停下並標記為人工事項。
-6. **兒童隱私**：不收集真实姓名/生日/Email/照片/位置；無自由聊天；
-   奖励非能力型；無廣告/內購/抽獎。
+6. **兒童隱私**：不收集真實姓名/生日/Email/照片/位置；無自由聊天；
+   獎勵非能力型；無廣告/內購/抽獎。
 7. **Conventional Commits**：`feat:` / `fix:` / `test:` / `docs:` / `chore:`；
    不可 force push 到 main。
 8. **UI 文字全繁體中文**：新增文字需檢查簡體字誤用。
@@ -41,4 +41,4 @@ DECISIONS.md（新決策）、TEST_REPORT.md（新測試）、PROGRESS.md（狀�
 ## 人機分工
 
 - AI：程式碼、測試、本機驗證、文件、CI
-- 人類：雲端帳號操作、正式部署、儿童实测、額度實測、發布核准
+- 人類：雲端帳號操作、正式部署、兒童實測、額度實測、發布核准

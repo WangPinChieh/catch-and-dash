@@ -3,10 +3,10 @@ import { PROTOCOL_VERSION } from '../core/protocol.ts';
 import { randomNickname } from './firebase.ts';
 
 /**
- * 线上多人 WebSocket 客户端：
- * - 连线、30 秒断线重连、重复连线处理
- * - 只送操作（30Hz 输入），不送座标/分数
- * - 快照缓冲供渲染插值
+ * 線上多人 WebSocket 客戶端：
+ * - 連線、30 秒斷線重連、重複連線處理
+ * - 只送操作（30Hz 输入），不送座标/分數
+ * - 快照緩冲供渲染插值
  */
 
 export type ConnectionStatus = 'idle' | 'connecting' | 'connected' | 'reconnecting' | 'disconnected' | 'error';
@@ -34,7 +34,7 @@ export class OnlineClient {
   private reconnectTimer: ReturnType<typeof setTimeout> | null = null;
   private disposed = false;
   private seq = 0;
-  /** 最新快照（GameScene 由此渲染与插值） */
+  /** 最新快照（GameScene 由此渲染與插值） */
   latestSnapshot: { tick: number; time: number; actors: SnapshotActor[]; stars: SnapshotStar[]; at: number } | null = null;
 
   constructor() {
@@ -131,7 +131,7 @@ export class OnlineClient {
     };
   }
 
-  /** 断线重连：30 秒重连窗口 + 指数退避；透过 HTTP 取得一次性新票证。 */
+  /** 斷線重連：30 秒重連窗口 + 指數退避；透過 HTTP 取得一次性新票證。 */
   private scheduleReconnect(): void {
     if (this.disposed || this.reconnectTimer) return;
     if (this.reconnectAttempts >= 8 || Date.now() - this.lastDisconnectAt > MAX_RECONNECT_MS * 4) {

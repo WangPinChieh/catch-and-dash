@@ -19,7 +19,7 @@
 - **後端（選用）**：Cloudflare Workers Free + SQLite-backed Durable Objects + WebSocket
 - **雲端存檔（選用）**：Firebase Spark（匿名登入 + Firestore）
 - **素材**：全部程序化生成（Phaser Graphics）＋ WebAudio 合成音效，**無外部素材授權問題**
-- **測試**：Vitest（单元 + 整合 80 tests）+ Playwright（E2E，desktop + mobile）
+- **測試**：Vitest（單元 + 整合 80 tests）+ Playwright（E2E，desktop + mobile）
 
 ## 快速開始（本機）
 
@@ -33,7 +33,7 @@ npm run dev        # 開發伺服器 http://localhost:5173
 ```bash
 npm run lint         # ESLint
 npm run typecheck    # TypeScript 型別檢查（前端）
-npm run test         # Vitest 单元/整合測試
+npm run test         # Vitest 單元/整合測試
 npm run build        # 建置到 dist/
 npm run test:e2e     # Playwright E2E（需先 npx playwright install chromium）
 npm run test:all     # lint + typecheck + test + build + e2e
@@ -52,8 +52,8 @@ npx wrangler dev     # 本機模擬 Worker + Durable Objects
 - 不收集真實姓名、生日、Email、照片、位置
 - 線上模式無自由文字聊天（僅預定義表情符號）
 - 所有獎勵為非能力型（帽子/標題），無付費、無廣告、無抽獎
-- 金鑰一律走環境變數 / Worker secrets，絕不进 Git
-- 云端功能全部選用：未設定時自動降級本機模式，不影響單人遊玩
+- 金鑰一律走環境變數 / Worker secrets，絕不進 Git
+- 雲端功能全部選用：未設定時自動降級本機模式，不影響單人遊玩
 
 ## 文件
 
