@@ -1,0 +1,61 @@
+# 關鍵決策記錄（DECISIONS）
+
+## D001：所有素材程序化生成，不用外部素材
+**決策**：角色/地圖/道具用 Phaser Graphics 繪製；音效用 WebAudio 合成。
+**理由**：彻底避免授權問題與成本；儿童向風格简单图形已足夠；repo 可完全原創。
+**後果**：美术表現力有限；未來若换素材不影響邏輯（textures.ts 集中管理）。
+
+## D002：核心邏輯獨立為純 TS 模組（src/core）
+**決策**：simulation/ai/pathfinding/maps 不 import Phaser/DOM/localStorage。
+**理由**：同一份模擬程式碼在浏览器（單人）與 Worker（線上權威）執行；
+server typecheck 不需 DOM lib；单元测试不需浏览器環境。
+**代價**：achievements 需定義 `AchievementHost` 最小介面避免依賴 save.ts。
+
+## D003：伺服器權威 + 只送輸入
+**決策**：線上模式客戶端只送 input（30Hz），伺服器跑模擬送快照（10Hz）。
+**理由**：防作弊（不接受自報座標/分數/勝負）；10Hz 快照對儿童游戏足夠流暢。
+**後果**：需要插值/預測维持手感（GameScene 已做線性插值）。
+
+## D004：快照依視野過濾，隱藏座標絕不下傳
+**決策**：RoomDO 推送快照前經 `visibleActorsTo()` 過濾。
+**理由**：即使被拆包也拿不到隐藏对手座標；AI 也禁止讀取不可見目標。
+
+## D005：云端全部選用，未設定即降級
+**決策**：Firebase/Worker 未設定環境變數時，`readConfig()`/`VITE_WS_URL` 回 null，
+UI 显示「尚未設定」，单人与本機双人完全不受影响。
+**理由**：零成本部署门槛；GitHub Pages 靜置即可玩；避免儿童用户碰到设定错误。
+
+## D006：奖励全部非能力型
+**決策**：成就只解鎖帽子與標題，無能力加成、無付費、無抽獎。
+**理由**：兒童隱私与公平性；避免類gambling机制。
+
+## D007：無自由聊天，僅預定義表情
+**決策**：線上模式只能送 `EMOTES`（6 個表情），訊息上限 4KB。
+**理由**：儿童安全（無霸凌/外鏈風險）；伺服器易驗證。
+
+## D008：随机中文暱稱，不收集真实資料
+**決策**：預設暱稱自詞庫組合（小老虎、星星糖…）；不收集真实姓名/生日/Email/照片/位置。
+**理由**：GDPR-K/COPPA 精神；家长友善。
+
+## D009：一次性房间票證，token 不进 URL
+**决策**：HTTP join/create 回 5 分鐘效票證，WS upgrade 時验証；Firebase token 不出現在 URL/log。
+**理由**：避免長效凭證洩漏在 referer/log。
+
+## D010：成本保护內建於伺服器
+**決策**：全域房間上限（CoordinatorDO，預設 3）、每局上限 180s、
+閒置 60s 清理、每 IP 每 10 分 5 次建立限流、2–8 人上限。
+**理由**：Free Plan 安全边界；所有服务超限为拒绝而非计费。
+
+## D011：Miniflare v3 做伺服器整合測試
+**決策**：unit 測試內嵌 miniflare 本機模擬 Worker+DO（SQLite），不需云端帳號。
+**理由**：CI 可跑、本機可跑；正式 WS 端到端留待部署後人工驗證（文件化）。
+**踩坑**：Miniflare v5 API 大改（workers[] schema），固定用 v3。
+
+## D012：ESLint 抑制需附理由
+**決策**：所有 `eslint-disable` 附註解說明（如 no-control-regex 為安全需求）。
+**理由**：避免抑制累積腐化。
+
+## D013：E2E 用 `window.__catchDash` hook
+**決策**：main.ts 暴露最小除錯接口（sceneKey/goTo/gameState）。
+**理由**：Phaser canvas 無 DOM 選取器；hook 不暴露敏感資訊；
+测试可直接驗證场景流与模拟狀態，比截圖比对稳定。

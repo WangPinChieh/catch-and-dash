@@ -1,0 +1,36 @@
+# 變更日誌（CHANGELOG）
+
+格式參考 [Keep a Changelog](https://keepachangelog.com/zh-Hant/)；版本號採 [SemVer](https://semver.org/lang/zh-Hant/)。
+
+## [Unpublished] - 0.1.0（Phase 1–3 開發完成）
+
+### Added
+- 项目骨架：Vite + TypeScript strict + Phaser 3 + ESLint + Vitest + Playwright
+- 核心邏輯（純 TS，前端/伺服器共用）：固定步長模擬、8 向 A*、tile 碰撞、
+  mulberry32 種子亂數、三張地圖（遊樂園/迷宮/公園，含連通性驗證）、
+  FSM AI（巡邏/發現/追逐/搜索/逃脫，三難度）、協定定義與 sanitize
+- 單人小偷/警察模式、生存模式、本機雙人對戰
+- 6 個 Phaser 場景：Boot/Menu/Tutorial/Character/Online/Game
+- HUD、倒數、暫停、結算、一鍵再玩；觸控支援（行動裝置）
+- 程序化生成素材（Phaser Graphics）與 WebAudio 合成音效（無外部素材）
+- LocalStorage 版本化存檔（音量/難度/造型/統計/成就）；損毀安全重設
+- 成就系統：非能力型獎勵（帽子/標題）
+- Cloudflare Worker：私人房間（SQLite-backed Durable Objects）、
+  伺服器權威模擬、視野過濾快照、一次性票證、Origin allowlist、
+  建立限流、全域房間上限（CoordinatorDO）、閒置清理、30s 重連寬限
+- Firebase 前端（選用）：匿名登入、隨機中文暱稱、雲端存檔/戰績（全部可降級）
+- 測試：80 unit/整合測試（含 miniflare 伺服器整合）+ 16 Playwright E2E
+- 文件：README、ARCHITECTURE、GAME_DESIGN、DEPLOYMENT、MANUAL_SETUP、
+  TEST_REPORT、DECISIONS、PROGRESS、AGENTS、CHANGELOG
+- CI：GitHub Actions（lint/typecheck/test/build）+ GitHub Pages 部署 workflow
+
+### Fixed（開發過程發現）
+- amusement/maze 地圖逃生點與出生點落在牆內（連通性測試發現）
+- AI 反應時間未依難度初始化，easy/hard 無差異
+- Worker `COORDINATOR.getByName()` 不相容 → 改 `get(idFromName())`
+- 過長暱稱被整組拒絕 → 改為過濾後截斷（儿童友善）
+
+### Security
+- 無自由聊天（僅預定義表情）；訊息上限 4KB；輸入 clamp
+- 金鑰只經環境變數/Worker secrets；建置產物無秘密殘留（有測試把關）
+- 不收集兒童敏感資料；匿名登入 + 隨機暱稱
