@@ -33,7 +33,7 @@ export type OnlineMode = 'classic' | 'coop' | 'infection';
 export type ServerMessage =
   | { t: 'joined'; v: number; youId: string; room: LobbyInfo }
   | { t: 'lobby'; v: number; room: LobbyInfo }
-  | { t: 'snap'; v: number; tick: number; time: number; actors: SnapshotActor[]; stars: SnapshotStar[]; events: SnapshotEvent[] }
+  | { t: 'snap'; v: number; tick: number; time: number; actors: SnapshotActor[]; stars: SnapshotStar[]; events: SnapshotEvent[]; escape?: SnapshotEscape | null }
   | { t: 'end'; v: number; winner: string; score: Record<string, number> }
   | { t: 'pong'; v: number; ts: number }
   | { t: 'emote'; from: string; emote: Emote }
@@ -83,6 +83,13 @@ export interface SnapshotStar {
   taken: boolean;
 }
 
+/** 逃生點狀態（tile 座標；open=false 時顯示為 locked 灰暗狀態）。 */
+export interface SnapshotEscape {
+  x: number;
+  y: number;
+  open: boolean;
+}
+
 export interface SnapshotEvent {
   type: string;
   actorId?: string;
@@ -110,7 +117,7 @@ function clamp(v: number): number {
 
 /**
  * 伺服器端輸入驗證：回傳安全後的訊息，非法時回傳 null。
- * 拒絕：錯誤版本、超大訊息、非數值、超范围座標輸入、自由文字。
+ * 拒絕：錯誤版本、超大訊息、非數值、超範圍座標輸入、自由文字。
  */
 export function sanitizeClientMessage(raw: unknown): ClientMessage | null {
   if (typeof raw !== 'object' || raw === null) return null;

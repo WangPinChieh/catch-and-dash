@@ -19,7 +19,7 @@
   伺服器權威模擬、視野過濾快照、一次性票證、Origin allowlist、
   建立限流、全域房間上限（CoordinatorDO）、閒置清理、30s 重連寬限
 - Firebase 前端（選用）：匿名登入、隨機中文暱稱、雲端存檔/戰績（全部可降級）
-- 測試：80 unit/整合測試（含 miniflare 伺服器整合）+ 16 Playwright E2E
+- 測試：81 unit/整合測試（含 miniflare 伺服器整合）+ 20 Playwright E2E
 - 文件：README、ARCHITECTURE、GAME_DESIGN、DEPLOYMENT、MANUAL_SETUP、
   TEST_REPORT、DECISIONS、PROGRESS、AGENTS、CHANGELOG
 - CI：GitHub Actions（lint/typecheck/test/build）+ GitHub Pages 部署 workflow
@@ -29,6 +29,17 @@
 - AI 反應時間未依難度初始化，easy/hard 無差異
 - Worker `COORDINATOR.getByName()` 不相容 → 改 `get(idFromName())`
 - 過長暱稱被整組拒絕 → 改為過濾後截斷（兒童友善）
+- **看不到發光的家**：逃生點以 tile 座標當像素座標放置（畫在左上角tiny處）→
+  修正為 `(tile+0.5)×TILE`，並新增解鎖流程視覺：未達星星數為灰暗 🔒，
+  達標後發光脈衝 + toast 提示「逃生點開啟了」；生存模式不再顯示/觸發逃生
+- **畫面元件跑版**：縮放攝影機下 `scrollFactor(0)` + `scale.width/zoom` 定位
+  與 Phaser 實際矩陣變換不符（渲染剔除與點擊熱區都會偏移）→ 新增 UI 專用
+  攝影機（zoom=1、不卷動），主攝影機 `ignore()` 世界物件；HUD、倒數、toast、
+  暫停/結算覆蓋層與暫停按鈕熱區在任何視窗尺寸下都正確
+- 線上模式看不到逃生點：快照訊息新增 `escape`（tile 座標 + open 旗標，屬公開
+  資訊、無作弊風險），伺服器依小偷星星數計算 open，客戶端同步點亮
+- 生存模式也能觸發逃生過關 → 逃生判定排除 survival 模式
+- 殘留簡體字（冷却/赢了/奖励/整张地图/被感染_team 等）→ 繁體中文
 
 ### Security
 - 無自由聊天（僅預定義表情）；訊息上限 4KB；輸入 clamp

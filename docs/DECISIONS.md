@@ -18,7 +18,7 @@ server typecheck 不需 DOM lib；單元測試不需浏览器環境。
 
 ## D004：快照依視野過濾，隱藏座標絕不下傳
 **決策**：RoomDO 推送快照前經 `visibleActorsTo()` 過濾。
-**理由**：即使被拆包也拿不到隱藏对手座標；AI 也禁止讀取不可見目標。
+**理由**：即使被拆包也拿不到隱藏對手座標；AI 也禁止讀取不可見目標。
 
 ## D005：雲端全部選用，未設定即降級
 **決策**：Firebase/Worker 未設定環境變數時，`readConfig()`/`VITE_WS_URL` 回 null，
@@ -39,12 +39,12 @@ UI 顯示「尚未設定」，單人與本機雙人完全不受影响。
 
 ## D009：一次性房間票證，token 不進 URL
 **決策**：HTTP join/create 回 5 分鐘效票證，WS upgrade 時驗証；Firebase token 不出現在 URL/log。
-**理由**：避免長效凭證洩漏在 referer/log。
+**理由**：避免長效憑證洩漏在 referer/log。
 
 ## D010：成本保護內建於伺服器
 **決策**：全域房間上限（CoordinatorDO，預設 3）、每局上限 180s、
 閒置 60s 清理、每 IP 每 10 分 5 次建立限流、2–8 人上限。
-**理由**：Free Plan 安全边界；所有服務超限為拒絕而非計費。
+**理由**：Free Plan 安全邊界；所有服務超限為拒絕而非計費。
 
 ## D011：Miniflare v3 做伺服器整合測試
 **決策**：unit 測試內嵌 miniflare 本機模擬 Worker+DO（SQLite），不需雲端帳號。
@@ -58,4 +58,19 @@ UI 顯示「尚未設定」，單人與本機雙人完全不受影响。
 ## D013：E2E 用 `window.__catchDash` hook
 **決策**：main.ts 暴露最小除錯接口（sceneKey/goTo/gameState）。
 **理由**：Phaser canvas 無 DOM 選取器；hook 不暴露敏感資訊；
-測試可直接驗證場景流與模擬狀態，比截圖比对穩定。
+測試可直接驗證場景流與模擬狀態，比截圖比對穩定。
+## D014：UI 用獨立攝影機，不用 scrollFactor(0) + 手動縮放換算
+**決策**：新增 zoom=1 的 UI 專用攝影機；HUD/倒數/toast/覆蓋層只由它渲染，
+主攝影機對世界物件 `ignore()`（Phaser 以 `cameraFilter` 位元遮罩實作，
+Container 會展開子物件， destroyed 物件隨物件消失、無洩漏）。
+**理由**：縮放攝影機下 `scrollFactor(0)` 物件的螢幕位置為
+`(x − scrollX)·zoom + 攝影機原點`，與 `scale.width/zoom` 直覺換算不符，
+會造成渲染剔除誤判與點擊熱區偏移（實測跑版根因）；獨立 UI 攝影機
+以純螢幕像素定位，任何視窗尺寸/縮放皆一致，輸入也由最上層攝影機
+優先命中（InputPlugin 由上而下 hitTest）。
+
+## D015：逃生點位置與解鎖狀態隨快照廣播
+**決策**：snap 訊息新增 `escape: { x, y, open }`（tile 座標）。
+**理由**：地圖逃生點屬公開資訊（ players 本來就看得見地塊），無作弊風險；
+伺服器以「任一小偷星星 ≥ 門檻」計算 open，線上模式客戶才能畫出
+正確位置並同步點亮發光效果。

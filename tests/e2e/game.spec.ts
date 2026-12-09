@@ -10,7 +10,8 @@ interface CatchDash {
   version: number;
   sceneKey(): string | null;
   goTo(key: string, data?: object): void;
-  gameState(): { mode: string; status: string | null; x: number | null; y: number | null; countdown: number; paused: boolean } | null;
+  gameState(): { mode: string; status: string | null; x: number | null; y: number | null; countdown: number; paused: boolean; stars: number | null; escapeUnlocked: boolean } | null;
+  grantStars(n: number): void;
 }
 
 declare global {
@@ -95,6 +96,35 @@ test.describe('Catch & Dash E2E', () => {
     };
     await pressUntil(true);
     await pressUntil(false);
+  });
+
+  test('逃生點解鎖：收集 5 顆星星後发光', async ({ page }) => {
+    await loadGame(page);
+    await page.evaluate(() =>
+      window.__catchDash?.goTo('game', { mode: 'thief', mapId: 'amusement', difficulty: 'easy' }),
+    );
+    await page.waitForFunction(() => window.__catchDash?.gameState() !== null, undefined, { timeout: 10_000 });
+    await page.waitForFunction(() => (window.__catchDash?.gameState()?.countdown ?? 1) <= 0, undefined, { timeout: 15_000 });
+    expect(await page.evaluate(() => window.__catchDash?.gameState()?.escapeUnlocked)).toBe(false);
+    await page.evaluate(() => window.__catchDash?.grantStars(5));
+    await page.waitForFunction(() => window.__catchDash?.gameState()?.escapeUnlocked === true, undefined, { timeout: 5_000 });
+  });
+
+  test('右上角暫停按鈕可點擊（UI 不受世界相機縮放影響）', async ({ page }) => {
+    await loadGame(page);
+    await page.evaluate(() =>
+      window.__catchDash?.goTo('game', { mode: 'thief', mapId: 'amusement', difficulty: 'easy' }),
+    );
+    await page.waitForFunction(() => window.__catchDash?.gameState() !== null, undefined, { timeout: 10_000 });
+    await page.waitForFunction(() => (window.__catchDash?.gameState()?.countdown ?? 1) <= 0, undefined, { timeout: 15_000 });
+    // 暫停按鈕以遊戲內座標 (940, 52) 為右上角、origin(1,0)，中心約 (900, 62)
+    const box = await page.locator('canvas').boundingBox();
+    expect(box).not.toBeNull();
+    if (!box) return;
+    const sx = box.width / 960;
+    const sy = box.height / 640;
+    await page.mouse.click(box.x + 900 * sx, box.y + 62 * sy);
+    await page.waitForFunction(() => window.__catchDash?.gameState()?.paused === true, undefined, { timeout: 3_000 });
   });
 
   test('本地對戰模式可開局', async ({ page }) => {

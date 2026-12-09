@@ -234,7 +234,7 @@ export class Simulation {
     actor.item = null;
     this.events.push({ type: 'itemUsed', actorId: actor.id, data: { item } });
     if (item === 'banana') {
-      // 丢在身后
+      // 丟在身後
       const bx = actor.x - actor.facingX * TILE * 0.9;
       const by = actor.y - actor.facingY * TILE * 0.9;
       if (!isWallTile(this.map, Math.floor(bx / TILE), Math.floor(by / TILE))) {
@@ -403,7 +403,8 @@ export class Simulation {
         }
       }
       // 逃生
-      if (!thief.caught && !thief.escaped && thief.stars >= this.config.starsToEscape && this.escapePoint) {
+      // 生存模式沒有逃生機制（目標是活到時間結束）
+      if (this.config.mode !== 'survival' && !thief.caught && !thief.escaped && thief.stars >= this.config.starsToEscape && this.escapePoint) {
         const ex = (this.escapePoint.x + 0.5) * TILE;
         const ey = (this.escapePoint.y + 0.5) * TILE;
         if (dist(thief.x, thief.y, ex, ey) < TILE * 0.7) {

@@ -66,7 +66,7 @@ firebase emulators:start --only auth,firestore
 
 - [ ] 兩台裝置開同一房間代碼，確認快照同步、無自由聊天
 - [ ] 斷線 30s 內重連成功；超過則顯示明確結果
-- [ ] 8 人房間压力測試（可用 wrangler dev + 多開瀏覽器）
+- [ ] 8 人房間壓力測試（可用 wrangler dev + 多開瀏覽器）
 - [ ] 確認 Worker Dashboard 配額使用量（應遠低於免費額度）
 - [ ]  Firebase 匿名帳號建立、存檔跨裝置同步
 - [ ] 清除浏览器資料後匿名帳號遺失的提示已顯示（T402 要求）

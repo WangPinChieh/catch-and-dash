@@ -95,6 +95,18 @@ describe('Simulation 核心邏輯', () => {
     expect(thief.escaped).toBe(false);
   });
 
+  it('生存模式没有逃生机制：集满星到达逃生点也不会 escaped', () => {
+    const sim = makeSim({ mode: 'survival', durationSec: 100, actors: [{ id: 'p1', name: 'T', team: 'thief', isHuman: true }], maxAIPolice: 2 });
+    const thief = sim.getActor('p1');
+    if (!thief || !sim.escapePoint) return;
+    thief.stars = 5;
+    thief.x = (sim.escapePoint.x + 0.5) * TILE;
+    thief.y = (sim.escapePoint.y + 0.5) * TILE;
+    sim.step(1 / 60);
+    expect(thief.escaped).toBe(false);
+    expect(sim.status).toBe('playing');
+  });
+
   it('时间耗尽 => 警察胜（未逃生）', () => {
     const sim = makeSim({
       durationSec: 1,

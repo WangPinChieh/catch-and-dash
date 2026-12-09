@@ -46,7 +46,7 @@ export type AIKind = 'policeAI' | 'thiefAI';
 export interface AIState {
   kind: AIKind;
   fsm: 'patrol' | 'chase' | 'search' | 'toStar' | 'toEscape' | 'flee';
-  /** A* 路徑（tile 座標waypoints） */
+  /** A* 路徑（tile 座標 waypoints） */
   path: Point[];
   /** AI 目前追逐的世界座標目標 */
   target: Point | null;

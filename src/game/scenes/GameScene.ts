@@ -12,7 +12,7 @@ import { isTouchDevice, showTouchControls, hideTouchControls, consumeTouch } fro
 import type { OnlineClient } from '../../online/client.ts';
 import { initCloud, loadCloudProfile, saveCloudProfile } from '../../online/firebase.ts';
 import { ACHIEVEMENTS } from '../../core/achievements.ts';
-import type { SnapshotActor, SnapshotStar } from '../../core/protocol.ts';
+import type { SnapshotActor, SnapshotStar, SnapshotEscape } from '../../core/protocol.ts';
 
 interface ActorView {
   sprite: Phaser.GameObjects.Image;
@@ -44,6 +44,11 @@ export class GameScene extends Phaser.Scene {
   private starViews = new Map<number, Phaser.GameObjects.Image>();
   private itemViews = new Map<number, Phaser.GameObjects.Image>();
   private escapeSprite: Phaser.GameObjects.Image | null = null;
+  private escapeGlow: Phaser.GameObjects.Arc | null = null;
+  private escapeLockText: Phaser.GameObjects.Text | null = null;
+  private escapeUnlocked = false;
+  /** UI 專用相機（zoom=1、不卷動）：HUD 與覆蓋層不受世界相機縮放影響。 */
+  private uiCam: Phaser.Cameras.Scene2D.Camera | null = null;
 
   private hudTimer: Phaser.GameObjects.Text | null = null;
   private hudStars: Phaser.GameObjects.Text | null = null;
@@ -105,13 +110,15 @@ export class GameScene extends Phaser.Scene {
       this.setupOffline();
     }
 
-    // 相機：讓整张地图自適應畫面
+    // 相機：讓整張地圖自適應畫面
     const map = getMap(this.mapId);
     const mapW = map.cols * TILE;
     const mapH = map.rows * TILE;
     const zoom = Math.min(width / mapW, height / mapH);
     this.cameras.main.setZoom(zoom);
     this.cameras.main.centerOn(mapW / 2, mapH / 2);
+    // UI 專用相機：HUD/覆蓋層以螢幕像素定位，避免世界相機縮放造成跑版
+    this.uiCam = this.cameras.add(0, 0, width, height);
 
     this.buildMapLayer(map);
 
@@ -141,6 +148,18 @@ export class GameScene extends Phaser.Scene {
     this.events.once('shutdown', () => hideTouchControls());
 
     this.countdown = 3.2;
+  }
+
+  /** 世界物件：只由主相機渲染（UI 相機忽略它）。 */
+  private world<T extends Phaser.GameObjects.GameObject>(o: T): T {
+    this.uiCam?.ignore(o);
+    return o;
+  }
+
+  /** UI 物件：只由 UI 相機渲染（主相機忽略它，含 container 子物件）。 */
+  private ui<T extends Phaser.GameObjects.GameObject>(o: T): T {
+    this.cameras.main.ignore(o);
+    return o;
   }
 
   // ---------- 初始化 ----------
@@ -211,7 +230,7 @@ export class GameScene extends Phaser.Scene {
       for (let tx = 0; tx < map.cols; tx++) {
         const t = map.tiles[ty * map.cols + tx] ?? 0;
         const key = t === 1 ? 'tile-wall' : t === 2 ? 'tile-bush' : 'tile-floor';
-        this.add.image(tx * TILE + TILE / 2, ty * TILE + TILE / 2, key);
+        this.world(this.add.image(tx * TILE + TILE / 2, ty * TILE + TILE / 2, key));
       }
     }
   }
@@ -226,36 +245,35 @@ export class GameScene extends Phaser.Scene {
   // ---------- HUD ----------
 
   private buildHud(): void {
-    const cam = this.cameras.main;
-    const w = this.scale.width / cam.zoom;
+    const w = this.scale.width;
     const style = { fontFamily: FONT, fontSize: '20px', color: '#ffffff', stroke: '#1d3557', strokeThickness: 4 };
 
-    this.hudTimer = this.add.text(w / 2, 26, '', style).setOrigin(0.5).setScrollFactor(0).setDepth(100);
-    this.hudStars = this.add.text(20, 16, '', style).setScrollFactor(0).setDepth(100);
-    this.hudItem = this.add.text(w - 20, 16, '', { ...style, fontSize: '24px' }).setOrigin(1, 0).setScrollFactor(0).setDepth(100);
-    this.hudDash = this.add.text(20, 48, '', { ...style, fontSize: '15px', color: '#ffd166' }).setScrollFactor(0).setDepth(100);
+    this.hudTimer = this.ui(this.add.text(w / 2, 26, '', style).setOrigin(0.5).setDepth(100));
+    this.hudStars = this.ui(this.add.text(20, 16, '', style).setDepth(100));
+    this.hudItem = this.ui(this.add.text(w - 20, 16, '', { ...style, fontSize: '24px' }).setOrigin(1, 0).setDepth(100));
+    this.hudDash = this.ui(this.add.text(20, 48, '', { ...style, fontSize: '15px', color: '#ffd166' }).setDepth(100));
     if (this.mode === 'survival') {
-      this.hudScore = this.add.text(w / 2, 56, '', { ...style, fontSize: '16px', color: '#95d5b2' }).setOrigin(0.5).setScrollFactor(0).setDepth(100);
+      this.hudScore = this.ui(this.add.text(w / 2, 56, '', { ...style, fontSize: '16px', color: '#95d5b2' }).setOrigin(0.5).setDepth(100));
     }
 
-    // 暫停按钮（右上）
-    const pauseBtn = this.add.text(w - 20, 52, '⏸ 暫停', { ...style, fontSize: '16px' })
-      .setOrigin(1, 0)
-      .setScrollFactor(0)
-      .setDepth(100)
-      .setInteractive({ useHandCursor: true });
+    // 暫停按鈕（右上）
+    const pauseBtn = this.ui(
+      this.add
+        .text(w - 20, 52, '⏸ 暫停', { ...style, fontSize: '16px' })
+        .setOrigin(1, 0)
+        .setDepth(100)
+        .setInteractive({ useHandCursor: true }),
+    );
     pauseBtn.on('pointerdown', () => this.togglePause());
-
-    this.hudTimer?.setScrollFactor(0);
   }
 
   private showToast(msg: string): void {
-    const cam = this.cameras.main;
-    const w = this.scale.width / cam.zoom;
-    const t = this.add.text(w / 2, 100, msg, { fontFamily: FONT, fontSize: '18px', color: '#ffffff', stroke: '#1d3557', strokeThickness: 4, backgroundColor: '#00000066', padding: { x: 12, y: 6 } })
-      .setOrigin(0.5)
-      .setScrollFactor(0)
-      .setDepth(200);
+    const t = this.ui(
+      this.add
+        .text(this.scale.width / 2, 100, msg, { fontFamily: FONT, fontSize: '18px', color: '#ffffff', stroke: '#1d3557', strokeThickness: 4, backgroundColor: '#00000066', padding: { x: 12, y: 6 } })
+        .setOrigin(0.5)
+        .setDepth(200),
+    );
     this.tweens.add({ targets: t, alpha: 0, delay: 1800, duration: 400, onComplete: () => t.destroy() });
   }
 
@@ -294,16 +312,17 @@ export class GameScene extends Phaser.Scene {
   private countdownText: Phaser.GameObjects.Text | null = null;
 
   private renderCountdown(): void {
-    const cam = this.cameras.main;
-    const w = this.scale.width / cam.zoom;
-    const h = this.scale.height / cam.zoom;
+    const w = this.scale.width;
+    const h = this.scale.height;
     const n = Math.ceil(this.countdown);
     const label = n > 0 ? `${n}` : 'GO!';
     if (!this.countdownText) {
-      this.countdownText = this.add.text(w / 2, h / 2, label, { fontFamily: FONT, fontSize: '72px', color: '#ffd166', stroke: '#1d3557', strokeThickness: 8 })
-        .setOrigin(0.5)
-        .setScrollFactor(0)
-        .setDepth(300);
+      this.countdownText = this.ui(
+        this.add
+          .text(w / 2, h / 2, label, { fontFamily: FONT, fontSize: '72px', color: '#ffd166', stroke: '#1d3557', strokeThickness: 8 })
+          .setOrigin(0.5)
+          .setDepth(300),
+      );
     }
     if (this.countdownText.text !== label) this.countdownText.setText(label);
   }
@@ -438,11 +457,11 @@ export class GameScene extends Phaser.Scene {
           break;
         case 'escape':
           sound.play('escape');
-          this.showToast('🎉 有人逃出去了！');
+          this.showToast(ev.actorId === this.localId ? '🎉 你成功逃出去了！' : '🎉 有人逃出去了！');
           break;
         case 'infected':
           sound.play('alert');
-          this.showToast('😈 被感染，加入小偷_team！');
+          this.showToast('😈 被感染！你加入小偷的一方了！');
           break;
         case 'rescued':
           sound.play('escape');
@@ -457,9 +476,36 @@ export class GameScene extends Phaser.Scene {
     }
   }
 
+  /** 建立逃生點視圖（tile 座標 → 像素座標）。未解鎖時灰暗 + 🔒，解鎖後發光脈衝。 */
+  private spawnEscapeView(tileX: number, tileY: number): void {
+    if (this.escapeSprite) return;
+    const px = (tileX + 0.5) * TILE;
+    const py = (tileY + 0.5) * TILE;
+    this.escapeGlow = this.world(this.add.circle(px, py, 26, 0xadfbd4, 0).setDepth(4));
+    this.escapeSprite = this.world(this.add.image(px, py, 'escape').setDepth(5).setAlpha(0.4));
+    this.escapeLockText = this.world(
+      this.add.text(px, py - 26, '🔒', { fontSize: '15px' }).setOrigin(0.5).setDepth(6).setAlpha(0.9),
+    );
+  }
+
+  /** 小偷收集足夠星星後點亮逃生點（發光的家）。 */
+  private unlockEscape(): void {
+    if (this.escapeUnlocked || !this.escapeSprite) return;
+    this.escapeUnlocked = true;
+    this.escapeLockText?.destroy();
+    this.escapeLockText = null;
+    this.escapeSprite.setAlpha(1);
+    this.tweens.add({ targets: this.escapeSprite, scale: 1.3, yoyo: true, repeat: -1, duration: 450, ease: 'Sine.inOut' });
+    if (this.escapeGlow) {
+      this.tweens.add({ targets: this.escapeGlow, alpha: 0.45, scale: 1.25, yoyo: true, repeat: -1, duration: 700, ease: 'Sine.inOut' });
+    }
+    this.showToast('🏠 逃生點開啟了！快跑回家！');
+    sound.play('win');
+  }
+
   private sparkAt(x: number, y: number, color: number): void {
     for (let i = 0; i < 6; i++) {
-      const dot = this.add.circle(x, y, 3, color).setDepth(50);
+      const dot = this.world(this.add.circle(x, y, 3, color).setDepth(50));
       const angle = (Math.PI * 2 * i) / 6;
       this.tweens.add({
         targets: dot,
@@ -478,10 +524,9 @@ export class GameScene extends Phaser.Scene {
     const sim = this.sim;
     if (!sim) return;
 
-    // 逃生點
-    if (sim.escapePoint && !this.escapeSprite) {
-      this.escapeSprite = this.add.image(sim.escapePoint.x, sim.escapePoint.y, 'escape').setDepth(5);
-      this.tweens.add({ targets: this.escapeSprite, scale: 1.25, yoyo: true, repeat: -1, duration: 500 });
+    // 逃生點（生存模式沒有逃生機制，不顯示）
+    if (sim.escapePoint && !this.escapeSprite && this.mode !== 'survival') {
+      this.spawnEscapeView(sim.escapePoint.x, sim.escapePoint.y);
     }
 
     // 星星
@@ -495,7 +540,7 @@ export class GameScene extends Phaser.Scene {
         continue;
       }
       if (!this.starViews.has(star.id)) {
-        const img = this.add.image(star.x, star.y, 'star').setDepth(6);
+        const img = this.world(this.add.image(star.x, star.y, 'star').setDepth(6));
         this.tweens.add({ targets: img, scale: 1.2, yoyo: true, repeat: -1, duration: 600 });
         this.starViews.set(star.id, img);
       }
@@ -504,7 +549,7 @@ export class GameScene extends Phaser.Scene {
     // 道具
     for (const item of sim.items) {
       if (!this.itemViews.has(item.id)) {
-        const img = this.add.image(item.x, item.y, `item-${item.type}`).setDepth(6);
+        const img = this.world(this.add.image(item.x, item.y, `item-${item.type}`).setDepth(6));
         this.itemViews.set(item.id, img);
       }
     }
@@ -520,12 +565,14 @@ export class GameScene extends Phaser.Scene {
     for (const actor of sim.actors) {
       let view = this.actorViews.get(actor.id);
       if (!view) {
-        const sprite = this.add.image(actor.x, actor.y, this.charTexture(actor.charIndex, actor.team)).setDepth(10);
-        const nameText = this.add
-          .text(actor.x, actor.y - 26, actor.name, { fontFamily: FONT, fontSize: '12px', color: '#ffffff', stroke: '#000000', strokeThickness: 3 })
-          .setOrigin(0.5)
-          .setDepth(11);
-        const dashText = this.add.text(actor.x, actor.y - 40, '', { fontSize: '13px' }).setOrigin(0.5).setDepth(11);
+        const sprite = this.world(this.add.image(actor.x, actor.y, this.charTexture(actor.charIndex, actor.team)).setDepth(10));
+        const nameText = this.world(
+          this.add
+            .text(actor.x, actor.y - 26, actor.name, { fontFamily: FONT, fontSize: '12px', color: '#ffffff', stroke: '#000000', strokeThickness: 3 })
+            .setOrigin(0.5)
+            .setDepth(11),
+        );
+        const dashText = this.world(this.add.text(actor.x, actor.y - 40, '', { fontSize: '13px' }).setOrigin(0.5).setDepth(11));
         view = { sprite, nameText, dashText };
         this.actorViews.set(actor.id, view);
         if (actor.id !== this.localId) {
@@ -548,7 +595,7 @@ export class GameScene extends Phaser.Scene {
     }
   }
 
-  private renderSnapshots(snap: { actors: SnapshotActor[]; stars: SnapshotStar[] } | null): void {
+  private renderSnapshots(snap: { actors: SnapshotActor[]; stars: SnapshotStar[]; escape?: SnapshotEscape | null } | null): void {
     if (!snap) return;
 
     for (const star of snap.stars) {
@@ -561,27 +608,24 @@ export class GameScene extends Phaser.Scene {
         continue;
       }
       if (!this.starViews.has(star.id)) {
-        const img = this.add.image(star.x, star.y, 'star').setDepth(6);
+        const img = this.world(this.add.image(star.x, star.y, 'star').setDepth(6));
         this.tweens.add({ targets: img, scale: 1.2, yoyo: true, repeat: -1, duration: 600 });
         this.starViews.set(star.id, img);
       }
     }
 
-    const map = getMap(this.mapId);
-    if (!this.escapeSprite) {
-      const e = map.escapeSpots[0];
-      if (e) {
-        this.escapeSprite = this.add.image((e.x + 0.5) * TILE, (e.y + 0.5) * TILE, 'escape').setDepth(5);
-        this.tweens.add({ targets: this.escapeSprite, scale: 1.25, yoyo: true, repeat: -1, duration: 500 });
-      }
+    // 逃生點由伺服器快照指定（與模擬器實際選擇一致），並依 open 狀態點亮
+    if (snap.escape && !this.escapeSprite) {
+      this.spawnEscapeView(snap.escape.x, snap.escape.y);
     }
+    if (snap.escape?.open) this.unlockEscape();
 
     for (const sa of snap.actors) {
       let view = this.actorViews.get(sa.id);
       if (!view) {
-        const sprite = this.add.image(sa.x, sa.y, this.charTexture(0, sa.team)).setDepth(10);
-        const nameText = this.add.text(sa.x, sa.y - 26, '', { fontFamily: FONT, fontSize: '12px', color: '#ffffff', stroke: '#000000', strokeThickness: 3 }).setOrigin(0.5).setDepth(11);
-        const dashText = this.add.text(sa.x, sa.y - 40, '', { fontSize: '13px' }).setOrigin(0.5).setDepth(11);
+        const sprite = this.world(this.add.image(sa.x, sa.y, this.charTexture(0, sa.team)).setDepth(10));
+        const nameText = this.world(this.add.text(sa.x, sa.y - 26, '', { fontFamily: FONT, fontSize: '12px', color: '#ffffff', stroke: '#000000', strokeThickness: 3 }).setOrigin(0.5).setDepth(11));
+        const dashText = this.world(this.add.text(sa.x, sa.y - 40, '', { fontSize: '13px' }).setOrigin(0.5).setDepth(11));
         view = { sprite, nameText, dashText };
         this.actorViews.set(sa.id, view);
         sprite.setScale(0);
@@ -608,17 +652,20 @@ export class GameScene extends Phaser.Scene {
       this.hudStars?.setText(this.mode === 'survival' ? `⭐ ${local.stars}` : `⭐ ${local.stars} / ${target}`);
       const itemNames: Record<string, string> = { banana: '🍌', bubble: '🫧', shoes: '👟' };
       this.hudItem?.setText(local.item ? (itemNames[local.item] ?? '') : '');
-      this.hudDash?.setText(local.dashTimer > 0 ? '💨 衝刺中！' : local.dashCooldown > 0 ? `衝刺冷却 ${Math.ceil(local.dashCooldown)}s` : '衝刺就緒（空白鍵）');
+      this.hudDash?.setText(local.dashTimer > 0 ? '💨 衝刺中！' : local.dashCooldown > 0 ? `衝刺冷卻 ${Math.ceil(local.dashCooldown)}s` : '衝刺就緒（空白鍵）');
     }
     if (this.mode === 'survival' && this.hudScore) {
       this.hudScore.setText(`分數：${sim.score}`);
     }
+    // 任一小偷集星達門檻 → 點亮逃生點
+    const thiefStars = Math.max(0, ...sim.actors.filter((a) => a.team === 'thief').map((a) => a.stars));
+    if (thiefStars >= sim.config.starsToEscape) this.unlockEscape();
   }
 
   // ---------- 暫停與結算 ----------
 
   /** E2E 測試用：公開最小對戰狀態。 */
-  debugState(): { mode: GameMode; status: string | null; x: number | null; y: number | null; countdown: number; paused: boolean } | null {
+  debugState(): { mode: GameMode; status: string | null; x: number | null; y: number | null; countdown: number; paused: boolean; stars: number | null; escapeUnlocked: boolean } | null {
     if (!this.sim) return null;
     const local = this.sim.getActor(this.localId);
     return {
@@ -628,7 +675,15 @@ export class GameScene extends Phaser.Scene {
       y: local?.y ?? null,
       countdown: this.countdown,
       paused: this.paused,
+      stars: local?.stars ?? null,
+      escapeUnlocked: this.escapeUnlocked,
     };
+  }
+
+  /** E2E 測試用：直接給本地角色星星，驗證逃生點解鎖流程。 */
+  debugGrantStars(n: number): void {
+    const local = this.sim?.getActor(this.localId);
+    if (local) local.stars = n;
   }
 
   private togglePause(): void {
@@ -647,12 +702,11 @@ export class GameScene extends Phaser.Scene {
 
   private showPauseOverlay(): void {
     const { width, height } = this.scale;
-    const cam = this.cameras.main;
-    const w = width / cam.zoom;
-    const h = height / cam.zoom;
-    const container = this.add.container(0, 0).setScrollFactor(0).setDepth(400);
+    const w = width;
+    const h = height;
+    const container = this.add.container(0, 0).setDepth(400);
     container.setName('pause');
-    const panel = this.add.rectangle(w / 2, h / 2, 420, 340, 0x1d3557, 0.96).setScrollFactor(0);
+    const panel = this.add.rectangle(w / 2, h / 2, 420, 340, 0x1d3557, 0.96);
     panel.setStrokeStyle(4, 0xf1faee);
     container.add(panel);
     container.add(makeTitle(this, w / 2, h / 2 - 120, '⏸ 暫停', 32));
@@ -707,6 +761,7 @@ export class GameScene extends Phaser.Scene {
       }),
     );
     container.add(btns as unknown as Phaser.GameObjects.GameObject[]);
+    this.ui(container);
     this.overlay = container;
   }
 
@@ -730,7 +785,7 @@ export class GameScene extends Phaser.Scene {
         headline = '😅 被警察抓住了，下次加油！';
         team = 'police';
       } else {
-        headline = '⏱ 時間到，警察赢了！';
+        headline = '⏱ 時間到，警察贏了！';
         team = 'police';
       }
     } else if (this.mode === 'police') {
@@ -761,7 +816,7 @@ export class GameScene extends Phaser.Scene {
       : this.mode === 'police' ? team === 'police'
       : team === 'thief' ? false : team === 'police';
 
-    // 記錄存檔與成就（非能力獎励）
+    // 記錄存檔與成就（非能力獎勵）
     const save = loadSave();
     const newly = recordMatch(save, {
       won,
@@ -792,13 +847,11 @@ export class GameScene extends Phaser.Scene {
   private showResult(headline: string, score: number, team: 'thief' | 'police' | 'draw', newly: string[] = []): void {
     if (this.overlay) return;
     const { width, height } = this.scale;
-    const cam = this.cameras.main;
-    const w = width / cam.zoom;
-    const h = height / cam.zoom;
-    const container = this.add.container(0, 0).setScrollFactor(0).setDepth(400);
+    const w = width;
+    const h = height;
+    const container = this.add.container(0, 0).setDepth(400);
     container.setName('result');
     const panel = makePanel(this, w / 2, h / 2, 500, 360);
-    panel.setScrollFactor(0);
     container.add(panel);
     container.add(makeTitle(this, w / 2, h / 2 - 130, headline, 26));
     const scoreText = this.mode === 'survival' ? `⭐ ${score}` : `⭐ ${score} / 5`;
@@ -833,6 +886,7 @@ export class GameScene extends Phaser.Scene {
         onClick: () => this.exitToMenu(),
       }),
     );
+    this.ui(container);
     this.overlay = container;
   }
 

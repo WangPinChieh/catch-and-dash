@@ -1,11 +1,11 @@
-import type { LobbyInfo, ServerMessage, SnapshotActor, SnapshotStar, SnapshotEvent, Emote } from '../core/protocol.ts';
+import type { LobbyInfo, ServerMessage, SnapshotActor, SnapshotStar, SnapshotEvent, SnapshotEscape, Emote } from '../core/protocol.ts';
 import { PROTOCOL_VERSION } from '../core/protocol.ts';
 import { randomNickname } from './firebase.ts';
 
 /**
  * 線上多人 WebSocket 客戶端：
  * - 連線、30 秒斷線重連、重複連線處理
- * - 只送操作（30Hz 输入），不送座标/分數
+ * - 只送操作（30Hz 輸入），不送座標/分數
  * - 快照緩冲供渲染插值
  */
 
@@ -35,7 +35,7 @@ export class OnlineClient {
   private disposed = false;
   private seq = 0;
   /** 最新快照（GameScene 由此渲染與插值） */
-  latestSnapshot: { tick: number; time: number; actors: SnapshotActor[]; stars: SnapshotStar[]; at: number } | null = null;
+  latestSnapshot: { tick: number; time: number; actors: SnapshotActor[]; stars: SnapshotStar[]; escape: SnapshotEscape | null; at: number } | null = null;
 
   constructor() {
     const url = (import.meta.env.VITE_WS_URL as string | undefined) ?? '';
@@ -171,7 +171,7 @@ export class OnlineClient {
         this.callbacks.onLobby?.(msg.room);
         break;
       case 'snap':
-        this.latestSnapshot = { tick: msg.tick, time: msg.time, actors: msg.actors, stars: msg.stars, at: performance.now() };
+        this.latestSnapshot = { tick: msg.tick, time: msg.time, actors: msg.actors, stars: msg.stars, escape: msg.escape ?? null, at: performance.now() };
         this.callbacks.onSnapshot?.(msg.tick, msg.time, msg.actors, msg.stars, msg.events);
         break;
       case 'end':

@@ -94,7 +94,7 @@ VITE_FIREBASE_PROJECT_ID=...
 
 - **前端**：GitHub Actions → 選舊 workflow run → Re-run，或 Pages 設定切回舊分支
 - **Worker**：`npx wrangler rollback`（保留歷史版本）
-- **Firebase**：Rules 版本可於 Console 还原
+- **Firebase**：Rules 版本可於 Console 還原
 
 ## 5. 成本監控
 

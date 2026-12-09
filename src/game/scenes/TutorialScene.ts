@@ -41,7 +41,7 @@ export class TutorialScene extends Phaser.Scene {
       this,
       width / 2,
       y + 44,
-      '玩家1：W A S D 移動、空白鍵 衝刺、E 使用道具\n玩家2（本機雙人对戰）：方向鍵 移動、Enter 衝刺、右 Shift 使用道具\n手機：左下角摇杆移動，右下角兩顆大按鈕',
+      '玩家1：W A S D 移動、空白鍵 衝刺、E 使用道具\n玩家2（本機雙人對戰）：方向鍵 移動、Enter 衝刺、右 Shift 使用道具\n手機：左下角搖桿移動，右下角兩顆大按鈕',
       16,
       '#333',
     );

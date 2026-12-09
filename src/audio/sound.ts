@@ -35,7 +35,7 @@ export class SoundManager {
     this._volume = Math.max(0, Math.min(1, volume));
   }
 
-  /** 必須在使用者互動后調用 */
+  /** 必須在使用者互動後調用 */
   unlock(): void {
     if (!this.ctx) {
       try {

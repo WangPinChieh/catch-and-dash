@@ -36,4 +36,8 @@ const game = new Phaser.Game(config);
     const gs = game.scene.getScene('game') as { debugState?: () => unknown } | undefined;
     return gs?.debugState?.() ?? null;
   },
+  grantStars: (n: number) => {
+    const gs = game.scene.getScene('game') as { debugGrantStars?: (n: number) => void } | undefined;
+    gs?.debugGrantStars?.(n);
+  },
 };

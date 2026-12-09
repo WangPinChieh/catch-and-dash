@@ -4,7 +4,7 @@ import { isWallTile, tileAt } from './maps.ts';
 
 /**
  * 圓形角色 vs 牆壁的移動碰撞：分軸移動，碰撞時沿牆滑行。
- * 角色以半徑 r 的圓表示，碰撞檢查取角色包围盒覆蓋的地格。
+ * 角色以半徑 r 的圓表示，碰撞檢查取角色包圍盒覆蓋的地格。
  */
 export function moveWithCollision(
   map: MapDef,

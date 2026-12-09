@@ -103,7 +103,7 @@ export function hideTouchControls(): void {
   touchState.useItem = false;
 }
 
-/** GameScene 每帧讀取后清除一次性输入。 */
+/** GameScene 每幀讀取後清除一次性輸入。 */
 export function consumeTouch(): { mx: number; my: number; dash: boolean; useItem: boolean } {
   const snap = { ...touchState };
   touchState.dash = false;

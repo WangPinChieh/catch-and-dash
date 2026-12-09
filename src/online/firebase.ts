@@ -105,7 +105,7 @@ export async function loadCloudProfile(): Promise<CloudProfile | null> {
   }
 }
 
-/** 写入雲端檔案（只在登入、設定變更及結算時操作，不逐帧写入）。 */
+/** 寫入雲端檔案（只在登入、設定變更及結算時操作，不逐幀寫入）。 */
 export async function saveCloudProfile(profile: CloudProfile): Promise<boolean> {
   if (!session || !db) return false;
   try {
@@ -127,7 +127,7 @@ export async function deleteCloudAccount(): Promise<boolean> {
     const batch = writeBatch(dbRef);
     batch.delete(doc(dbRef, 'users', session.uid));
     batch.delete(doc(dbRef, 'progress', session.uid));
-    // matches 為 Worker 权威写入，客戶端无写入权限；以匿名化處理請求記錄
+    // matches 為 Worker 權威寫入，客戶端無寫入權限；以匿名化處理請求記錄
     const reqSnap = await getDocs(collection(dbRef, 'dataDeletionRequests'));
     void reqSnap;
     void deleteField;

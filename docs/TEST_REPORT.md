@@ -11,25 +11,25 @@
 
 | 類別 | 工具 | 數量 | 結果 |
 |------|------|------|------|
-| 單元（core/save/protocol） | Vitest | 62 | ✅ 全通過 |
+| 單元（core/save/protocol） | Vitest | 63 | ✅ 全通過 |
 | 伺服器整合（miniflare） | Vitest + Miniflare 3 | 12 | ✅ 全通過 |
 | 多人同步/雲端降級/建置 | Vitest | 10 | ✅ 全通過 |
-| **合計** | | **80 tests / 12 files** | ✅ |
-| E2E（desktop + mobile） | Playwright | 16（8×2） | ✅ 全通過（retries=0） |
+| **合計** | | **81 tests / 12 files** | ✅ |
+| E2E（desktop + mobile） | Playwright | 20（10×2） | ✅ 全通過（retries=0） |
 
-## 單元測試覆盖明細
+## 單元測試覆蓋明細
 
 | 檔案 | 測試數 | 覆盖 |
 |------|--------|------|
-| rng.test.ts | 6 | mulberry32 确定性、分佈、種子隔絕 |
+| rng.test.ts | 6 | mulberry32 確定性、分佈、種子隔絕 |
 | maps.test.ts | 6 | 三張地圖連通性、出生點/星星/逃生點合法、tile 存取 |
 | collision.test.ts | 5 | tile 碰撞、牆阻擋、邊界 |
 | pathfinding.test.ts | 4 | A* 可達、不可達回傳、避牆、最短路徑合理性 |
-| simulation.test.ts | 14 | 移動、衝刺冷卻、星星收集、道具、勝負、逃脫、時間結束 |
+| simulation.test.ts | 15 | 移動、衝刺冷卻、星星收集、道具、勝負、逃脫、生存模式無逃生、時間結束 |
 | ai.test.ts | 5 | FSM 轉換、反應時間難度差異、草叢躲藏、不可見不追蹤 |
 | protocol.test.ts | 8 | 房間代碼格式、訊息 sanitize、大小限制、輸入 clamp、版本檢查 |
 | save.test.ts | 9 | 存檔讀寫、版本遷移、損毀重設、成就觸發 |
-| multiplayer-sync.test.ts | 4 | 确定性同步、seed 可重現、視野過濾、惡意輸入 |
+| multiplayer-sync.test.ts | 4 | 確定性同步、seed 可重現、視野過濾、惡意輸入 |
 | cloud-failure.test.ts | 3 | 無環境變數時安全降級 |
 | server-integration.test.ts | 12 | Worker HTTP API、房間建立/加入、限流、Origin、暱稱過濾、404/400 |
 | production-build.test.ts | 4 | 產物存在、相對路徑、無秘密殘留、zh-Hant |
@@ -54,13 +54,19 @@
 6. 教學、角色選擇場景可載入
 7. canvas 等比縮放（FIT）：不超出視窗、佔滿較短邊、維持 960:640
 8. localStorage 存檔可解析
+9. 逃生點解鎖：收集 5 顆星星後逃生點點亮（`escapeUnlocked`）
+10. 右上角暫停按鈕可點擊（驗證 UI 相機定位/熱區正確，不受世界縮放影響）
 
-## 測試過程中發現并修複的真實 bug
+## 測試過程中發現並修復的真實 bug
 
 1. **地圖 bug**：amusement 逃生點 `(12,8)` 落在中央牆內 → 改 `(12,6)`；maze 逃生點 `(22,8)` → `(22,9)`；移除牆上出生點。`checkConnectivity` 三張地圖全 ok。
 2. **AI 難度 bug**：`reactionTimer` 初始化為 0 導致 easy/hard 無差異 → 初始化為難度值；AI 在反應期間只記錄最後可見位置、不追逐。
 3. **Worker DO API bug**：`COORDINATOR.getByName()` 在 workerd 不可用 → 改 `get(idFromName('global'))`。
 4. **暱稱過濾 bug**：過長暱稱被整組拒絕（對小朋友不友善）→ 改為過濾控制字符/`<`/`>` 後截斷 16 字元。
+5. **逃生點不可見 bug**：GameScene 直接用 tile 座標當像素座標放置逃生點（畫在左上角極小位置）→ 改 `(tile+0.5)×TILE`，並新增解鎖前 🔒 灰暗 / 解鎖後發光脈衝視覺。
+6. **HUD 跑版 bug**：縮放相機下以 `scale.width / zoom` 定位 UI 與 Phaser 實際矩陣變換不符（且 `scrollFactor(0)` 物件會被錯誤剔除、點擊熱區偏移）→ 新增 UI 專用相機（zoom=1），主相機 `ignore()` 世界物件。
+7. **生存模式誤判 bug**：生存模式也能觸發逃生過關 → 逃生判定排除 survival。
+8. **線上模式無逃生點 bug**：客戶端無從得知逃生點位置/鎖定狀態 → 快照訊息新增 `escape` 欄位（公開資訊）。
 
 ## 未執行（需人工/正式環境，見 MANUAL_SETUP.md）
 
@@ -74,9 +80,9 @@
 
 ```bash
 npm install
-npm run lint && npm run typecheck     # 静态檢查
-npm run test                          # 80 unit/整合測試
+npm run lint && npm run typecheck     # 靜態檢查
+npm run test                          # 81 unit/整合測試
 npm run build                         #  production build
 npx playwright install chromium       # 首次
-npm run test:e2e                      # 16 E2E
+npm run test:e2e                      # 20 E2E
 ```

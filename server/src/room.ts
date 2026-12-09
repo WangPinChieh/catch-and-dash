@@ -466,12 +466,19 @@ export class RoomDO {
         boosted: a.boostTimer > 0,
       }));
       const stars = this.sim.stars.map((s) => ({ id: s.id, x: s.x, y: s.y, taken: s.taken }));
+      // 逃生點為公開資訊（非作弊風險）：所有玩家都看得到位置與是否開啟
+      const sim = this.sim;
+      const ep = sim.escapePoint;
+      const starsToEscape = sim.config.starsToEscape;
+      const escape = ep
+        ? { x: ep.x, y: ep.y, open: sim.actors.some((a) => a.team === 'thief' && a.stars >= starsToEscape) }
+        : null;
       // 事件僅含可見角色資訊
       const visibleIds = new Set(visible.map((a) => a.id));
       const safeEvents = events
         .filter((e) => !e.actorId || visibleIds.has(e.actorId) || e.x === undefined)
         .map((e) => ({ type: e.type, actorId: e.actorId, data: e.data }));
-      this.send(conn.ws, { t: 'snap', v: 1, tick: this.sim.tick, time: this.sim.timeRemaining, actors, stars, events: safeEvents });
+      this.send(conn.ws, { t: 'snap', v: 1, tick: this.sim.tick, time: this.sim.timeRemaining, actors, stars, events: safeEvents, escape });
     }
   }
 
