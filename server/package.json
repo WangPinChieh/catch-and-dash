@@ -1,0 +1,17 @@
+{
+  "name": "catch-and-dash-server",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Catch & Dash 線上多人：Cloudflare Workers + SQLite-backed Durable Objects",
+  "scripts": {
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy",
+    "test": "vitest run --root .."
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^4.20250415.0",
+    "typescript": "~5.8.3",
+    "wrangler": "^4.17.0"
+  }
+}

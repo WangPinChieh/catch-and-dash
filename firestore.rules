@@ -1,0 +1,47 @@
+rules_version = '2';
+// Catch & Dash Firestore Security Rules
+// 原則：預設拒絕；玩家只能讀寫自己的文件；權威戰績與獎勵禁止客戶端寫入（僅 Worker 服務帳戶）。
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isSignedIn() {
+      return request.auth != null;
+    }
+    function isSelf(uid) {
+      return isSignedIn() && request.auth.uid == uid;
+    }
+
+    // users/{uid}：個人設定（預設暱稱、音量等）——只能讀寫自己的
+    match /users/{uid} {
+      allow read: if isSelf(uid);
+      allow create: if isSelf(uid);
+      allow update: if isSelf(uid)
+        && request.resource.data.diff(resource.data).affectedKeys()
+             .hasOnly(['nickname', 'settings', 'updatedAt']);
+      allow delete: if isSelf(uid);
+    }
+
+    // progress/{uid}：造型、成就、帽子——只能讀寫自己的（非權威，可重設）
+    match /progress/{uid} {
+      allow read, write: if isSelf(uid);
+    }
+
+    // matches/{matchId}：權威對戰結果——僅 Worker（Admin SDK / 服務帳戶）可寫
+    match /matches/{matchId} {
+      allow read: if isSignedIn()
+        && resource.data.players.exists()
+        && resource.data.players.filter(p => p.uid == request.auth.uid).size() > 0;
+      allow write: if false; // 客戶端絕不可寫（僅 Worker 服務帳戶）
+    }
+
+    // rewardGrants/{matchId_uid}：獎勵去重——僅 Worker 可寫
+    match /rewardGrants/{grantId} {
+      allow read: if isSignedIn() && grantId.contains(request.auth.uid);
+      allow write: if false;
+    }
+
+    // 其他路徑：預設拒絕
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

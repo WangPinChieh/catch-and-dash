@@ -1,0 +1,24 @@
+name = "catch-dash-ws"
+main = "src/index.ts"
+compatibility_date = "2025-04-01"
+compatibility_flags = ["nodejs_compat"]
+
+# SQLite-backed Durable Objects（Free Plan 支援）
+[[durable_objects.bindings]]
+name = "ROOM"
+class_name = "RoomDO"
+
+[[durable_objects.bindings]]
+name = "COORDINATOR"
+class_name = "CoordinatorDO"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["RoomDO", "CoordinatorDO"]
+
+[vars]
+MAX_ACTIVE_ROOMS = "3"
+MAX_ROUND_SEC = "180"
+# 正式部署前以 wrangler secret 設定：
+#   ALLOWED_ORIGINS, FIREBASE_PROJECT_ID, FIREBASE_API_KEY,
+#   FIREBASE_SERVICE_ACCOUNT_JSON（僅 Worker 端，絕不放前端）

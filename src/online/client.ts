@@ -1,0 +1,233 @@
+import type { LobbyInfo, ServerMessage, SnapshotActor, SnapshotStar, SnapshotEvent, Emote } from '../core/protocol.ts';
+import { PROTOCOL_VERSION } from '../core/protocol.ts';
+import { randomNickname } from './firebase.ts';
+
+/**
+ * 线上多人 WebSocket 客户端：
+ * - 连线、30 秒断线重连、重复连线处理
+ * - 只送操作（30Hz 输入），不送座标/分数
+ * - 快照缓冲供渲染插值
+ */
+
+export type ConnectionStatus = 'idle' | 'connecting' | 'connected' | 'reconnecting' | 'disconnected' | 'error';
+
+export interface OnlineCallbacks {
+  onStatus?: (status: ConnectionStatus, detail?: string) => void;
+  onLobby?: (lobby: LobbyInfo) => void;
+  onSnapshot?: (tick: number, time: number, actors: SnapshotActor[], stars: SnapshotStar[], events: SnapshotEvent[]) => void;
+  onEnd?: (winner: string, score: Record<string, number>) => void;
+  onEmote?: (from: string, emote: Emote) => void;
+  onError?: (code: string, message: string) => void;
+}
+
+const MAX_RECONNECT_MS = 30_000;
+
+export class OnlineClient {
+  private ws: WebSocket | null = null;
+  private wsBase = '';
+  private code = '';
+  private ticket = '';
+  private playerId = '';
+  private callbacks: OnlineCallbacks = {};
+  private status: ConnectionStatus = 'idle';
+  private reconnectAttempts = 0;
+  private reconnectTimer: ReturnType<typeof setTimeout> | null = null;
+  private disposed = false;
+  private seq = 0;
+  /** 最新快照（GameScene 由此渲染与插值） */
+  latestSnapshot: { tick: number; time: number; actors: SnapshotActor[]; stars: SnapshotStar[]; at: number } | null = null;
+
+  constructor() {
+    const url = (import.meta.env.VITE_WS_URL as string | undefined) ?? '';
+    this.wsBase = url.replace(/\/$/, '');
+  }
+
+  get enabled(): boolean {
+    return this.wsBase.length > 0;
+  }
+
+  getStatus(): ConnectionStatus {
+    return this.status;
+  }
+
+  getPlayerId(): string {
+    return this.playerId;
+  }
+
+  getRoomCode(): string {
+    return this.code;
+  }
+
+  private setStatus(s: ConnectionStatus, detail?: string): void {
+    this.status = s;
+    this.callbacks.onStatus?.(s, detail);
+  }
+
+  async createRoom(name?: string): Promise<{ code: string }> {
+    const nick = name?.trim() || randomNickname();
+    const res = await this.post('/room/create', { name: nick });
+    this.code = res.code as string;
+    this.playerId = res.playerId as string;
+    this.ticket = res.ticket as string;
+    this.connect();
+    return { code: this.code };
+  }
+
+  async joinRoom(code: string, name?: string): Promise<{ code: string }> {
+    const nick = name?.trim() || randomNickname();
+    const res = await this.post('/room/join', { code: code.toUpperCase(), name: nick });
+    this.code = (res.code as string) ?? code.toUpperCase();
+    this.playerId = res.playerId as string;
+    this.ticket = res.ticket as string;
+    this.connect();
+    return { code: this.code };
+  }
+
+  private async post(path: string, body: Record<string, unknown>): Promise<Record<string, unknown>> {
+    if (!this.wsBase) throw new Error('尚未設定線上多人服務（VITE_WS_URL）');
+    const res = await fetch(`${this.wsBase}${path}`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify(body),
+    });
+    const data = (await res.json().catch(() => ({}))) as Record<string, unknown>;
+    if (!res.ok) {
+      throw new Error((data['message'] as string) ?? `連線失敗（${res.status}）`);
+    }
+    return data;
+  }
+
+  setCallbacks(cb: OnlineCallbacks): void {
+    this.callbacks = cb;
+  }
+
+  private connect(): void {
+    if (this.disposed || !this.wsBase) return;
+    this.setStatus(this.reconnectAttempts > 0 ? 'reconnecting' : 'connecting');
+    const url = `${this.wsBase.replace(/^http/, 'ws')}/ws/${this.code}?ticket=${encodeURIComponent(this.ticket)}`;
+    let ws: WebSocket;
+    try {
+      ws = new WebSocket(url);
+    } catch {
+      this.scheduleReconnect();
+      return;
+    }
+    this.ws = ws;
+    ws.onopen = () => {
+      this.reconnectAttempts = 0;
+      this.lastDisconnectAt = 0;
+      this.setStatus('connected');
+      this.send({ t: 'join', v: PROTOCOL_VERSION, code: this.code, name: '', ticket: this.ticket });
+    };
+    ws.onmessage = (ev) => this.handleMessage(ev.data as string);
+    ws.onclose = () => {
+      if (this.disposed) return;
+      this.ws = null;
+      if (this.lastDisconnectAt === 0) this.lastDisconnectAt = Date.now();
+      this.scheduleReconnect();
+    };
+    ws.onerror = () => {
+      // onclose 會跟進處理
+    };
+  }
+
+  /** 断线重连：30 秒重连窗口 + 指数退避；透过 HTTP 取得一次性新票证。 */
+  private scheduleReconnect(): void {
+    if (this.disposed || this.reconnectTimer) return;
+    if (this.reconnectAttempts >= 8 || Date.now() - this.lastDisconnectAt > MAX_RECONNECT_MS * 4) {
+      this.setStatus('disconnected', '無法連線，已返回本機模式');
+      return;
+    }
+    this.reconnectAttempts++;
+    this.setStatus('reconnecting');
+    const delay = Math.min(8000, 500 * 2 ** (this.reconnectAttempts - 1));
+    this.reconnectTimer = setTimeout(async () => {
+      this.reconnectTimer = null;
+      try {
+        const res = await this.post('/room/join', { code: this.code, playerId: this.playerId });
+        this.ticket = res.ticket as string;
+        this.connect();
+      } catch {
+        this.scheduleReconnect();
+      }
+    }, delay);
+  }
+
+  private lastDisconnectAt = 0;
+
+  private handleMessage(raw: string): void {
+    let msg: ServerMessage;
+    try {
+      msg = JSON.parse(raw) as ServerMessage;
+    } catch {
+      return;
+    }
+    switch (msg.t) {
+      case 'joined':
+        this.playerId = msg.youId;
+        this.callbacks.onLobby?.(msg.room);
+        break;
+      case 'lobby':
+        this.callbacks.onLobby?.(msg.room);
+        break;
+      case 'snap':
+        this.latestSnapshot = { tick: msg.tick, time: msg.time, actors: msg.actors, stars: msg.stars, at: performance.now() };
+        this.callbacks.onSnapshot?.(msg.tick, msg.time, msg.actors, msg.stars, msg.events);
+        break;
+      case 'end':
+        this.callbacks.onEnd?.(msg.winner, msg.score);
+        break;
+      case 'emote':
+        this.callbacks.onEmote?.(msg.from, msg.emote);
+        break;
+      case 'error':
+        this.callbacks.onError?.(msg.code, msg.message);
+        break;
+      case 'kicked':
+        this.callbacks.onError?.('kicked', msg.reason);
+        break;
+      case 'pong':
+        break;
+    }
+  }
+
+  send(msg: Record<string, unknown>): void {
+    if (this.ws?.readyState === WebSocket.OPEN) {
+      this.ws.send(JSON.stringify(msg));
+    }
+  }
+
+  sendInput(mx: number, my: number, dash: boolean, item: boolean): void {
+    this.send({ t: 'input', v: PROTOCOL_VERSION, seq: this.seq++, mx, my, dash, item });
+  }
+
+  sendReady(ready: boolean): void {
+    this.send({ t: 'ready', v: PROTOCOL_VERSION, ready });
+  }
+
+  start(mode: 'classic' | 'coop' | 'infection', mapId: string): void {
+    this.send({ t: 'start', v: PROTOCOL_VERSION, mode, mapId });
+  }
+
+  sendEmote(emote: Emote): void {
+    this.send({ t: 'emote', v: PROTOCOL_VERSION, emote });
+  }
+
+  ping(): void {
+    this.send({ t: 'ping', v: PROTOCOL_VERSION, ts: Date.now() });
+  }
+
+  leave(): void {
+    this.send({ t: 'leave', v: PROTOCOL_VERSION });
+  }
+
+  dispose(): void {
+    this.disposed = true;
+    if (this.reconnectTimer) clearTimeout(this.reconnectTimer);
+    try {
+      this.ws?.close();
+    } catch { /* ignore */ }
+    this.ws = null;
+    this.setStatus('idle');
+  }
+}
