@@ -108,15 +108,16 @@ test.describe('Catch & Dash E2E', () => {
       const joystick = document.querySelector('#tc-joystick') as HTMLElement;
       const knob = document.querySelector('#tc-knob') as HTMLElement;
       const rect = zone.getBoundingClientRect();
-      const x = Math.round(rect.width * 0.5);
-      const y = Math.round(rect.height * 0.6);
+      // clientX/Y 是 viewport 座標；搖桿以 overlay（已對齊 canvas）相對座標放置
+      const x = Math.round(rect.left + rect.width * 0.5);
+      const y = Math.round(rect.top + rect.height * 0.6);
       const base = { bubbles: true, cancelable: true, pointerId: 7, isPrimary: true, pointerType: 'touch' as const };
       // 在觸控區中間按下 → 搖桿應在該點生成
       zone.dispatchEvent(new PointerEvent('pointerdown', { ...base, clientX: x, clientY: y }));
       const spawnedAtTouch =
         joystick.classList.contains('active') &&
-        Math.abs(parseFloat(joystick.style.left) - (x - 64)) < 2 &&
-        Math.abs(parseFloat(joystick.style.top) - (y - 64)) < 2;
+        Math.abs(parseFloat(joystick.style.left) - (x - rect.left - 64)) < 2 &&
+        Math.abs(parseFloat(joystick.style.top) - (y - rect.top - 64)) < 2;
       // 拖曳 → 搖桿跟隨
       zone.dispatchEvent(new PointerEvent('pointermove', { ...base, clientX: x + 40, clientY: y }));
       const knobMoved = knob.style.transform !== '' && !knob.style.transform.includes('translate(0px, 0px)');
@@ -128,6 +129,34 @@ test.describe('Catch & Dash E2E', () => {
     expect(result.spawnedAtTouch).toBe(true);
     expect(result.knobMoved).toBe(true);
     expect(result.reset).toBe(true);
+  });
+
+  test('觸控控件對齊遊戲畫面：overlay 與 canvas 同框', async ({ page }) => {
+    // Phaser FIT 縮放必留白：desktop 1280×720 canvas 左右留白 100px、
+    // mobile 直向 390×844 canvas 上下留白約 292px。overlay 錨定 viewport 時
+    // 搖桿/按鈕會落在留白區、與遊戲畫面脫節（手機跑版回歸項）。
+    await page.addInitScript(() => {
+      Object.defineProperty(navigator, 'maxTouchPoints', { get: () => 5 });
+    });
+    await loadGame(page);
+    await page.evaluate(() =>
+      window.__catchDash?.goTo('game', { mode: 'thief', mapId: 'amusement', difficulty: 'easy' }),
+    );
+    await page.waitForSelector('#touch-controls', { timeout: 30_000 });
+    const boxes = await page.evaluate(() => {
+      const overlay = document.querySelector('#touch-controls') as HTMLElement;
+      const canvas = document.querySelector('#game-container canvas') as HTMLCanvasElement;
+      const o = overlay.getBoundingClientRect();
+      const c = canvas.getBoundingClientRect();
+      return {
+        o: { x: o.x, y: o.y, w: o.width, h: o.height },
+        c: { x: c.x, y: c.y, w: c.width, h: c.height },
+      };
+    });
+    expect(Math.abs(boxes.o.x - boxes.c.x)).toBeLessThanOrEqual(2);
+    expect(Math.abs(boxes.o.y - boxes.c.y)).toBeLessThanOrEqual(2);
+    expect(Math.abs(boxes.o.w - boxes.c.w)).toBeLessThanOrEqual(2);
+    expect(Math.abs(boxes.o.h - boxes.c.h)).toBeLessThanOrEqual(2);
   });
 
   test('ESC 暫停與繼續', async ({ page }) => {

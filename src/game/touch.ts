@@ -18,6 +18,9 @@ export const touchState: TouchState = { mx: 0, my: 0, dash: false, useItem: fals
 
 let container: HTMLDivElement | null = null;
 
+/** 對齊 canvas 的監聽清理函式（resize/orientationchange/ResizeObserver）。 */
+let overlayCleanup: (() => void) | null = null;
+
 export function isTouchDevice(): boolean {
   return 'ontouchstart' in window || navigator.maxTouchPoints > 0;
 }
@@ -35,6 +38,35 @@ export function showTouchControls(): void {
     </div>
   `;
   document.body.appendChild(container);
+  const el = container;
+
+  /**
+   * 觸控 overlay 對齊遊戲畫面：Phaser 以 Scale.FIT 等比縮放，canvas 在手機上
+   * 必有留白（直向：上下大留白；橫向：左右留白）。overlay 若錨定整個 viewport，
+   * 搖桿提示與動作按鈕會落在留白區、與遊戲畫面脫節（手機跑版）。
+   * 改為跟著 canvas 的實際顯示框走，resize／轉向／canvas 尺寸變化時重對。
+   */
+  const syncOverlay = () => {
+    const canvas = document.querySelector('#game-container canvas');
+    if (!canvas) return;
+    const r = canvas.getBoundingClientRect();
+    el.style.left = `${r.left}px`;
+    el.style.top = `${r.top}px`;
+    el.style.width = `${r.width}px`;
+    el.style.height = `${r.height}px`;
+  };
+  syncOverlay();
+  requestAnimationFrame(syncOverlay);
+  const observer = new ResizeObserver(syncOverlay);
+  const canvas = document.querySelector('#game-container canvas');
+  if (canvas) observer.observe(canvas);
+  window.addEventListener('resize', syncOverlay);
+  window.addEventListener('orientationchange', syncOverlay);
+  overlayCleanup = () => {
+    observer.disconnect();
+    window.removeEventListener('resize', syncOverlay);
+    window.removeEventListener('orientationchange', syncOverlay);
+  };
 
   const zone = container.querySelector('#tc-stick-zone') as HTMLDivElement;
   const joystick = container.querySelector('#tc-joystick') as HTMLDivElement;
@@ -74,7 +106,10 @@ export function showTouchControls(): void {
     } catch {
       // 合成事件（測試）或舊瀏覽器可能不支援捕獲，不影響功能
     }
-    placeJoystick(cx, cy);
+    // 搖桿以容器相對座標放置（overlay 已對齊 canvas 顯示框；
+    // clientX/Y 是 viewport 座標，須扣掉 overlay 原點）
+    const r = el.getBoundingClientRect();
+    placeJoystick(e.clientX - r.left, e.clientY - r.top);
     e.preventDefault();
   });
 
@@ -122,6 +157,8 @@ export function showTouchControls(): void {
 }
 
 export function hideTouchControls(): void {
+  overlayCleanup?.();
+  overlayCleanup = null;
   if (container) {
     container.remove();
     container = null;

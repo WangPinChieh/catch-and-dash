@@ -15,7 +15,7 @@
 | 伺服器整合（miniflare） | Vitest + Miniflare 3 | 12 | ✅ 全通過 |
 | 建置驗證（production-build） | Vitest | 4 | ✅ 全通過 |
 | **合計** | | **89 tests / 12 files** | ✅ |
-| E2E（desktop + mobile） | Playwright | 27（desktop 14 + mobile 13；感染 HUD 項僅桌面執行、行動版略過） | ✅ 全通過 |
+| E2E（desktop + mobile） | Playwright | 27（desktop 14 + mobile 13；感染 HUD 項僅桌面執行、行動版略過）＋新增觸控對齊項 2（待 CI／Mac 驗證） | ✅ 27 通過；新增項待驗證 |
 
 ## 單元測試覆蓋明細
 
@@ -67,6 +67,10 @@
 14. 觸控浮動搖桿：左側任意位置按下生成搖桿、拖曳跟隨、放開歸位
     （桌面專案以 addInitScript 模擬觸控裝置後兩專案各跑一次；Pixel 5 模擬
     另驗證直屏提示顯示、搖桿區 55% 寬、按鈕 92px）
+15. 觸控控件對齊遊戲畫面：overlay 與 canvas 同框（**新增，待 CI／Mac 驗證**）：
+    兩專案各跑一次，驗證 `#touch-controls` 的 bounding rect 與 canvas 顯示框
+    一致（誤差 ≤2px），避免 FIT 留白時搖桿／按鈕落在留白區。預期總計
+    29 passed + 1 skipped。
 
 ## 測試過程中發現並修復的真實 bug
 
@@ -95,6 +99,11 @@
     與 `countdownText`；`debugState()` 新增 `escape`／`escapeView`，並補「第二局
     逃生點仍會重建」E2E 回歸測試。
 15. **地圖／難度按鈕點了沒反應 bug**（2026-12-10，玩家實測回報）：`CharacterScene` 按鈕點擊後只改記憶體變數就 `scene.restart()`，但 restart 會重跑 `init()` 從存檔還原舊值，且點擊時未寫入存檔 → 選擇永遠被還原、看起來像沒反應（角色按鈕因先 persistSave 而正常）。修正：地圖／難度點擊先寫存檔再 restart；新增 E2E 回歸測試（見上方明細第 11 項）。
+16. **手機觸控控件跑版**（2026-12-10，玩家實測回報）：觸控 overlay 以
+    `position: fixed; inset: 0` 錨定整個 viewport，但 Phaser FIT 縮放必留白
+    （手機橫向左右留白、直向上下留白），搖桿提示與動作按鈕落在留白區、與遊戲
+    畫面脫節 → overlay 改為跟隨 canvas 實際顯示框，浮動搖桿改以容器相對座標
+    放置；並補 E2E 對齊回歸測試（見上方明細第 15 項，待 CI／Mac 驗證）。
 
 
 ## 未執行（需人工/正式環境，見 MANUAL_SETUP.md）
@@ -113,5 +122,5 @@ npm run lint && npm run typecheck     # 靜態檢查
 npm run test                          # 89 unit/整合測試
 npm run build                         #  production build
 npx playwright install chromium       # 首次
-npm run test:e2e                      # 27 E2E（+1 desktop-only 項在 mobile 略過）
+npm run test:e2e                      # 29 E2E（新增觸控對齊項待 CI／Mac 驗證；+1 desktop-only 項在 mobile 略過）
 ```

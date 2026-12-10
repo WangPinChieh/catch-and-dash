@@ -20,6 +20,9 @@
   mobile 略過 1 項）。修復 goTo/BootScene 競態後曾 retries=0 連續 10 次通過；
   再新增第二局逃生點與觸控浮動搖桿回歸項後，retries=0 連續 2 次全量通過
   27 passed + 1 skipped（2026-12-10）
+- 觸控對齊修復後新增「overlay 與 canvas 同框」E2E 回歸項（兩專案各一，共 +2），
+  預期 29 passed + 1 skipped，待 CI／Mac 驗證（2026-12-10；VM 沙盒瀏覽器無法連
+  本地預覽伺服器，E2E 未能在 VM 執行）
 - `npm run build` ✅（gzip ~360KB；拆分評估見下方評估記錄）
 
 ## 成本估算（設計值，非實測帳單）

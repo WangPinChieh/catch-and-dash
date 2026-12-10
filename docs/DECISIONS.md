@@ -83,3 +83,11 @@ Container 會展開子物件， destroyed 物件隨物件消失、無洩漏）�
 總下載量與可玩時間不變，還多一個請求 waterfall 與 boot 編排回歸風險。
 Firebase SDK 已由 dynamic import 按需載入（esm chunks ~160KB gzip），
 無設定時完全不下載。資料見 PROGRESS「評估記錄」章節。
+
+## D017：手機觸控 overlay 對齊 canvas 顯示框，不錨定 viewport
+**決策**：`#touch-controls` 跟隨 `#game-container canvas` 的 `getBoundingClientRect()`
+定位（resize／orientationchange／ResizeObserver 重對）；浮動搖桿以容器相對座標放置。
+**理由**：Phaser `Scale.FIT` 等比縮放必留白（手機橫向左右、直向上下），viewport 錨定
+的 DOM 控件會落在留白區、與遊戲畫面脫節。改錨定 canvas 顯示框後，搖桿區（左 55%）、
+搖桿提示、動作按鈕都落在遊戲畫面上；不改 scale mode，避免 960×640 世界座標與
+HUD 攝影機連動重構。

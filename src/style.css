@@ -33,9 +33,14 @@ body {
 }
 
 /* ---- 手機觸控操作 ---- */
+/* overlay 預設全屏；JS 會再對齊 canvas 實際顯示框（見 touch.ts syncOverlay）。
+   Phaser FIT 縮放必留白，錨定 viewport 會讓搖桿/按鈕落在留白區、與遊戲脫節。 */
 #touch-controls {
   position: fixed;
-  inset: 0;
+  left: 0;
+  top: 0;
+  width: 100%;
+  height: 100%;
   pointer-events: none;
   z-index: 10;
 }

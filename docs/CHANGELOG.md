@@ -45,6 +45,11 @@
 - E2E 間歇性偽失敗：goTo() 與 BootScene.create() 競態（過載時目標場景被
   scene.start('menu') 覆蓋）→ loadGame() 加等 sceneKey()==='menu'、放寬場景
   切換等待，retries=0 連續 10 次全量通過（2026-12-10）
+- 手機觸控控件跑版：觸控 overlay 以 `position: fixed; inset: 0` 錨定整個 viewport，
+  但 Phaser FIT 縮放必留白（手機橫向左右留白、直向上下留白），搖桿提示與動作按鈕
+  落在留白區、與遊戲畫面脫節 → overlay 改為跟隨 canvas 實際顯示框（resize／
+  轉向／canvas 尺寸變化時重對），浮動搖桿改以容器相對座標放置；補「觸控控件對齊
+  遊戲畫面」E2E 回歸測試（2026-12-10，玩家實測回報）
 - 被感染玩家缺少持續提示：感染 toast 淡出後看不到自己已轉警察 →
   HUD 新增持續性角色狀態列（感染/合作模式，結算時清除），並補 E2E
   驗證被捕→感染→HUD 轉警察且持續顯示（2026-12-10）
