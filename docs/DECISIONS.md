@@ -74,3 +74,12 @@ Container 會展開子物件， destroyed 物件隨物件消失、無洩漏）�
 **理由**：地圖逃生點屬公開資訊（ players 本來就看得見地塊），無作弊風險；
 伺服器以「任一小偷星星 ≥ 門檻」計算 open，線上模式客戶才能畫出
 正確位置並同步點亮發光效果。
+
+## D016：不拆分 Phaser bundle（評估記錄）
+**決策**：維持單一 chunk（gzip ~360KB），不做 dynamic import 拆分。
+**理由**：2026-12-10 實測實驗（拋棄式 main.ts 改動後還原）：
+拆分後首屏 chunk 僅 3.97KB，但 6 個場景（含選單）全部由 Phaser 渲染，
+進入任何畫面前都得完整載入 phaser chunk（1,447.5KB / 330KB gzip），
+總下載量與可玩時間不變，還多一個請求 waterfall 與 boot 編排回歸風險。
+Firebase SDK 已由 dynamic import 按需載入（esm chunks ~160KB gzip），
+無設定時完全不下載。資料見 PROGRESS「評估記錄」章節。

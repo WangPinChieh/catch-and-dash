@@ -19,7 +19,7 @@
 - **後端（選用）**：Cloudflare Workers Free + SQLite-backed Durable Objects + WebSocket
 - **雲端存檔（選用）**：Firebase Spark（匿名登入 + Firestore）
 - **素材**：全部程序化生成（Phaser Graphics）＋ WebAudio 合成音效，**無外部素材授權問題**
-- **測試**：Vitest（單元 + 整合 80 tests）+ Playwright（E2E，desktop + mobile）
+- **測試**：Vitest（單元 + 整合 89 tests）+ Playwright（E2E，desktop + mobile）
 
 ## 快速開始（本機）
 

@@ -1,6 +1,6 @@
 # 測試報告（TEST_REPORT）
 
-> 最後更新：Phase 1–3 開發完成時（本報告只記錄**實際執行通過**的結果，不捏造）。
+> 最後更新：2026-12-10（本報告只記錄**實際執行通過**的結果，不捏造）。
 
 ## 執行環境
 
@@ -11,11 +11,11 @@
 
 | 類別 | 工具 | 數量 | 結果 |
 |------|------|------|------|
-| 單元（core/save/protocol） | Vitest | 63 | ✅ 全通過 |
+| 單元（core/save/protocol/AI/存檔/同步/降級） | Vitest | 73 | ✅ 全通過 |
 | 伺服器整合（miniflare） | Vitest + Miniflare 3 | 12 | ✅ 全通過 |
-| 多人同步/雲端降級/建置 | Vitest | 10 | ✅ 全通過 |
-| **合計** | | **81 tests / 12 files** | ✅ |
-| E2E（desktop + mobile） | Playwright | 20（10×2） | ✅ 全通過（retries=0） |
+| 建置驗證（production-build） | Vitest | 4 | ✅ 全通過 |
+| **合計** | | **89 tests / 12 files** | ✅ |
+| E2E（desktop + mobile） | Playwright | 20（10×2） | ✅ 全通過（retries=0 連續 3 次） |
 
 ## 單元測試覆蓋明細
 
@@ -25,7 +25,7 @@
 | maps.test.ts | 6 | 三張地圖連通性、出生點/星星/逃生點合法、tile 存取 |
 | collision.test.ts | 5 | tile 碰撞、牆阻擋、邊界 |
 | pathfinding.test.ts | 4 | A* 可達、不可達回傳、避牆、最短路徑合理性 |
-| simulation.test.ts | 15 | 移動、衝刺冷卻、星星收集、道具、勝負、逃脫、生存模式無逃生、時間結束 |
+| simulation.test.ts | 23 | 移動、衝刺冷卻、星星收集、道具、勝負、逃脫、生存模式無逃生、時間結束；合作救援（進監牢/隊友碰觸救援/無敵/逃脫勝利）、感染模式（被抓轉警察、輸入接管、時間到勝負）、經典模式全捕獲 |
 | ai.test.ts | 5 | FSM 轉換、反應時間難度差異、草叢躲藏、不可見不追蹤 |
 | protocol.test.ts | 8 | 房間代碼格式、訊息 sanitize、大小限制、輸入 clamp、版本檢查 |
 | save.test.ts | 9 | 存檔讀寫、版本遷移、損毀重設、成就觸發 |
@@ -67,6 +67,9 @@
 6. **HUD 跑版 bug**：縮放相機下以 `scale.width / zoom` 定位 UI 與 Phaser 實際矩陣變換不符（且 `scrollFactor(0)` 物件會被錯誤剔除、點擊熱區偏移）→ 新增 UI 專用相機（zoom=1），主相機 `ignore()` 世界物件。
 7. **生存模式誤判 bug**：生存模式也能觸發逃生過關 → 逃生判定排除 survival。
 8. **線上模式無逃生點 bug**：客戶端無從得知逃生點位置/鎖定狀態 → 快照訊息新增 `escape` 欄位（公開資訊）。
+9. **感染模式輸入/AI 衝突 bug**（2026-12-10）：人類小偷被感染轉警察後，人類輸入與 AI 移動同時作用導致移動異常 → `step()` 改為有 AI 即跳過人類輸入，感染時清除殘留輸入/狀態；新增單元測試驗證。
+10. **感染 toast 文字錯誤 bug**（2026-12-10）：被感染（轉警察）時顯示「你加入小偷的一方了」→ 修正為加入警察一方；非本地玩家顯示「有人被感染了」。
+11. **E2E 首次按鍵被吞**（2026-12-10）：headless 首次按鍵偶爾被吞只靠重試收斂 → 移動測試改為等場景可操作、先點 canvas 取焦點、無移動重按；retries=0 連續 3 次通過。
 
 ## 未執行（需人工/正式環境，見 MANUAL_SETUP.md）
 
@@ -81,7 +84,7 @@
 ```bash
 npm install
 npm run lint && npm run typecheck     # 靜態檢查
-npm run test                          # 81 unit/整合測試
+npm run test                          # 89 unit/整合測試
 npm run build                         #  production build
 npx playwright install chromium       # 首次
 npm run test:e2e                      # 20 E2E

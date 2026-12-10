@@ -19,12 +19,18 @@
   伺服器權威模擬、視野過濾快照、一次性票證、Origin allowlist、
   建立限流、全域房間上限（CoordinatorDO）、閒置清理、30s 重連寬限
 - Firebase 前端（選用）：匿名登入、隨機中文暱稱、雲端存檔/戰績（全部可降級）
-- 測試：81 unit/整合測試（含 miniflare 伺服器整合）+ 20 Playwright E2E
+- 測試：89 unit/整合測試（含 miniflare 伺服器整合）+ 20 Playwright E2E
 - 文件：README、ARCHITECTURE、GAME_DESIGN、DEPLOYMENT、MANUAL_SETUP、
   TEST_REPORT、DECISIONS、PROGRESS、AGENTS、CHANGELOG
 - CI：GitHub Actions（lint/typecheck/test/build）+ GitHub Pages 部署 workflow
 
 ### Fixed（開發過程發現）
+- 感染模式輸入/AI 衝突：人類小偷被感染轉警察後輸入與 AI 同時作用 →
+  有 AI 即跳過人類輸入，感染時清除殘留輸入/狀態（2026-12-10）
+- 感染 toast 文字錯誤：被感染（轉警察）誤示「加入小偷的一方」→ 修正（2026-12-10）
+- E2E headless 首次按鍵偶爾被吞：移動測試先取焦點、無移動重按，
+  retries=0 連續 3 次通過（2026-12-10）
+- 全 repo 殘留簡體字（註解/測試名稱/UI 文字/文件）→ 繁體中文（2026-12-10）
 - amusement/maze 地圖逃生點與出生點落在牆內（連通性測試發現）
 - AI 反應時間未依難度初始化，easy/hard 無差異
 - Worker `COORDINATOR.getByName()` 不相容 → 改 `get(idFromName())`

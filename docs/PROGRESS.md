@@ -15,9 +15,9 @@
 
 - `npx tsc --noEmit`（前端 + server）✅
 - `npx eslint .` ✅ 0 errors
-- `npx vitest run` ✅ 80 tests / 12 files
-- `npx playwright test` ✅ 16 tests（desktop + mobile，retries=0）
-- `npm run build` ✅（gzip ~360KB）
+- `npx vitest run` ✅ 89 tests / 12 files（2026-12-10）
+- `npx playwright test` ✅ 20 tests（10 × desktop/mobile，retries=0 連續 3 次通過）
+- `npm run build` ✅（gzip ~360KB；拆分評估見下方評估記錄）
 
 ## 成本估算（設計值，非實測帳單）
 
@@ -38,7 +38,26 @@
 
 ## 已知問題
 
-1. 頭瀏覽器 E2E 首次按鍵偶爾被吞（已用重試收斂；不影響真人操作）
-2. Firebase Emulator 需 Java（本機無，文件化）
-3. 線上模式插值參數（10Hz）尚未經真人多裝置實測微調
-4. gzip 360KB 偏大（Phaser 本體）；可評估 dynamic import 拆分（非阻塞）
+1. Firebase Emulator 需 Java（本機無，文件化）
+2. 線上模式插值參數（10Hz）尚未經真人多裝置實測微調
+
+## 已解決（原已知問題）
+
+- ~~頭瀏覽器 E2E 首次按鍵偶爾被吞~~（2026-12-10 修復）：移動測試改為
+  等待 `sceneKey()==='game'` 與倒數結束、先點擊 canvas 取得焦點、
+  無移動則放開重按（最多 3 次）；`--retries=0` 連續 3 次全通過。
+
+## 評估記錄：Phaser bundle dynamic import 拆分（2026-12-10）
+
+實測實驗（拋棄式修改 main.ts 量測後還原，未提交）：
+
+| 方案 | 首屏 chunk | 可玩前總下載量 |
+|------|-----------|----------------|
+| 現行（單一 chunk） | 1,548KB raw / 361KB gzip | 361KB gzip |
+| dynamic import 拆分 | 3.97KB raw（1.8KB gzip）載入畫面 | phaser 獨立 chunk 1,447.5KB / 330KB gzip + 場景 chunks ~50KB，總量不變 |
+
+**結論：不拆分**（詳見 DECISIONS D016）。6 個場景（含選單）全部由 Phaser
+渲染，任何 UI 出現前都得完整載入 Phaser；拆分只把同樣的位元組移到第二個
+請求，總下載量與「可玩時間」不會下降（還多一個 waterfall），且會引入
+E2E 時序與 boot 編排回歸風險。Firebase SDK 已由 dynamic import 拆分
+（啟用雲端功能時才載入，esm chunks ~160KB gzip）。
