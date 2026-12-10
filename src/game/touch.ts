@@ -54,6 +54,9 @@ export function showTouchControls(): void {
     el.style.top = `${r.top}px`;
     el.style.width = `${r.width}px`;
     el.style.height = `${r.height}px`;
+    // 觸控控件隨 canvas 等比縮放：手機上 canvas 小，固定 128/92px 會蓋住地圖。
+    // 上限 1（桌面不放大）；下限由 CSS max() 保證可點擊尺寸。
+    el.style.setProperty('--tc-scale', String(Math.min(1, r.width / 960)));
   };
   syncOverlay();
   requestAnimationFrame(syncOverlay);
@@ -71,7 +74,7 @@ export function showTouchControls(): void {
   const zone = container.querySelector('#tc-stick-zone') as HTMLDivElement;
   const joystick = container.querySelector('#tc-joystick') as HTMLDivElement;
   const knob = container.querySelector('#tc-knob') as HTMLDivElement;
-  const radius = 48;
+  let joyRadius = 48;
   let activePointer: number | null = null;
   let cx = 0;
   let cy = 0;
@@ -82,8 +85,11 @@ export function showTouchControls(): void {
 
   /** 搖桿底座移到手指按下的位置（浮動式）。 */
   const placeJoystick = (x: number, y: number) => {
-    joystick.style.left = `${x - 64}px`;
-    joystick.style.top = `${y - 64}px`;
+    // 搖桿尺寸隨 canvas 等比縮放（見 --tc-scale），半徑以實際渲染尺寸為準
+    const half = joystick.getBoundingClientRect().width / 2;
+    joyRadius = half * 0.75;
+    joystick.style.left = `${x - half}px`;
+    joystick.style.top = `${y - half}px`;
     joystick.style.bottom = 'auto';
     joystick.classList.add('active');
   };
@@ -118,15 +124,15 @@ export function showTouchControls(): void {
     let dx = e.clientX - cx;
     let dy = e.clientY - cy;
     const len = Math.hypot(dx, dy);
-    if (len > radius) {
-      dx = (dx / len) * radius;
-      dy = (dy / len) * radius;
+    if (len > joyRadius) {
+      dx = (dx / len) * joyRadius;
+      dy = (dy / len) * joyRadius;
     }
     setKnob(dx, dy);
     const dead = 8;
     if (Math.hypot(dx, dy) > dead) {
-      touchState.mx = dx / radius;
-      touchState.my = dy / radius;
+      touchState.mx = dx / joyRadius;
+      touchState.my = dy / joyRadius;
     } else {
       touchState.mx = 0;
       touchState.my = 0;

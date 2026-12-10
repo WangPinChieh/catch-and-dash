@@ -112,12 +112,14 @@ test.describe('Catch & Dash E2E', () => {
       const x = Math.round(rect.left + rect.width * 0.5);
       const y = Math.round(rect.top + rect.height * 0.6);
       const base = { bubbles: true, cancelable: true, pointerId: 7, isPrimary: true, pointerType: 'touch' as const };
-      // 在觸控區中間按下 → 搖桿應在該點生成
+      // 在觸控區中間按下 → 搖桿應在該點生成（半徑以實際渲染尺寸為準，
+      // 搖桿隨 canvas 等比縮放，手機上小於桌面 128px）
+      const half = joystick.getBoundingClientRect().width / 2;
       zone.dispatchEvent(new PointerEvent('pointerdown', { ...base, clientX: x, clientY: y }));
       const spawnedAtTouch =
         joystick.classList.contains('active') &&
-        Math.abs(parseFloat(joystick.style.left) - (x - rect.left - 64)) < 2 &&
-        Math.abs(parseFloat(joystick.style.top) - (y - rect.top - 64)) < 2;
+        Math.abs(parseFloat(joystick.style.left) - (x - rect.left - half)) < 2 &&
+        Math.abs(parseFloat(joystick.style.top) - (y - rect.top - half)) < 2;
       // 拖曳 → 搖桿跟隨
       zone.dispatchEvent(new PointerEvent('pointermove', { ...base, clientX: x + 40, clientY: y }));
       const knobMoved = knob.style.transform !== '' && !knob.style.transform.includes('translate(0px, 0px)');
@@ -157,6 +159,37 @@ test.describe('Catch & Dash E2E', () => {
     expect(Math.abs(boxes.o.y - boxes.c.y)).toBeLessThanOrEqual(2);
     expect(Math.abs(boxes.o.w - boxes.c.w)).toBeLessThanOrEqual(2);
     expect(Math.abs(boxes.o.h - boxes.c.h)).toBeLessThanOrEqual(2);
+    // 觸控控件隨 canvas 等比縮放：手機直向 canvas 窄，搖桿/按鈕須縮小、不蓋住地圖
+    const sizes = await page.evaluate(() => {
+      const joy = document.querySelector('#tc-joystick') as HTMLElement;
+      const btn = document.querySelector('#tc-dash') as HTMLButtonElement;
+      const canvas = document.querySelector('#game-container canvas') as HTMLCanvasElement;
+      return {
+        joy: joy.getBoundingClientRect().width,
+        btn: btn.getBoundingClientRect().width,
+        cw: canvas.getBoundingClientRect().width,
+      };
+    });
+    expect(sizes.joy).toBeLessThanOrEqual(128);
+    expect(sizes.btn).toBeLessThanOrEqual(92);
+    if (sizes.cw < 600) {
+      expect(sizes.joy).toBeLessThan(128);
+      expect(sizes.btn).toBeLessThan(92);
+    }
+  });
+
+  test('canvas 置中：FIT 留白上下左右對稱', async ({ page }) => {
+    // 回歸：Phaser autoCenter（marginLeft/marginTop）與 #game-container flex 置中
+    // 同時作用，會把 canvas 向右下再推半個留白（手機實測：橫向左留白約 224px、
+    // 右僅約 81px；直向上留白約 436px、下僅約 212px）。置中只留一種機制。
+    await loadGame(page);
+    const box = await page.evaluate(() => {
+      const canvas = document.querySelector('#game-container canvas') as HTMLCanvasElement;
+      const r = canvas.getBoundingClientRect();
+      return { x: r.x, y: r.y, w: r.width, h: r.height, vw: window.innerWidth, vh: window.innerHeight };
+    });
+    expect(Math.abs(box.x - (box.vw - box.x - box.w))).toBeLessThanOrEqual(2);
+    expect(Math.abs(box.y - (box.vh - box.y - box.h))).toBeLessThanOrEqual(2);
   });
 
   test('ESC 暫停與繼續', async ({ page }) => {

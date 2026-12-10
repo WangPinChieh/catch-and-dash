@@ -91,3 +91,19 @@ Firebase SDK 已由 dynamic import 按需載入（esm chunks ~160KB gzip），
 的 DOM 控件會落在留白區、與遊戲畫面脫節。改錨定 canvas 顯示框後，搖桿區（左 55%）、
 搖桿提示、動作按鈕都落在遊戲畫面上；不改 scale mode，避免 960×640 世界座標與
 HUD 攝影機連動重構。
+
+## D018：canvas 置中只留 Phaser autoCenter，移除 #game-container flex 置中
+**決策**：`#game-container` 改為一般區塊（不設 flex 置中）；Phaser
+`autoCenter: CENTER_BOTH` 繼續負責置中。
+**理由**：Phaser autoCenter 以 `marginLeft/marginTop` 置中 canvas；flex
+`justify/align-items: center` 會再把「含 margin 的盒子」置中一次，canvas 被向
+右下多推半個留白（玩家實測截圖：橫向左留白約 224px、右僅約 81px；直向上留白
+約 436px、下僅約 212px）。兩種機制只能留一種，留框架內建的。
+
+## D019：觸控控件尺寸隨 canvas 等比縮放（設最小值）
+**決策**：`--tc-scale = min(1, canvas 寬 / 960)`（由 `syncOverlay` 設定）；
+搖桿 128px、按鈕 92px、搖桿頭 56px 皆乘以該比例，CSS `max()` 保底搖桿
+72px、按鈕 56px、搖桿頭 36px；JS 搖桿半徑以實際渲染尺寸為準（半徑 = 寬 × 0.375）。
+**理由**：固定 px 尺寸以桌面比例設計；手機 canvas 小（直向僅約 287px 高），
+128px 搖桿占一半高度、92px 按鈕占三分之一，蓋住大半地圖。等比縮放後直向搖桿
+72px、按鈕 56px，地圖可視範圍明顯增加，同時仍大於 44px 最小觸控目標。

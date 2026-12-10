@@ -50,6 +50,13 @@
   落在留白區、與遊戲畫面脫節 → overlay 改為跟隨 canvas 實際顯示框（resize／
   轉向／canvas 尺寸變化時重對），浮動搖桿改以容器相對座標放置；補「觸控控件對齊
   遊戲畫面」E2E 回歸測試（2026-12-10，玩家實測回報）
+- 手機 canvas 置中偏移仍跑版：Phaser autoCenter 以 `marginLeft/marginTop` 置中
+  canvas，`#game-container` 又以 flex 置中，兩種機制疊加使 canvas 向右下偏移
+  半個留白（實測截圖：橫向左留白約 224px、右僅約 81px；直向上留白約 436px、
+  下僅約 212px）→ 移除 flex 置中、只留 Phaser autoCenter；另觸控控件固定
+  128/92px 在手機小畫面（直向 canvas 僅約 287px 高）蓋住大半地圖 → 控件尺寸
+  隨 canvas 等比縮放（`--tc-scale = min(1, canvas 寬 / 960)`，保底搖桿 72px、
+  按鈕 56px）；補「canvas 置中」E2E 回歸測試（2026-12-10，玩家實測回報）
 - 被感染玩家缺少持續提示：感染 toast 淡出後看不到自己已轉警察 →
   HUD 新增持續性角色狀態列（感染/合作模式，結算時清除），並補 E2E
   驗證被捕→感染→HUD 轉警察且持續顯示（2026-12-10）

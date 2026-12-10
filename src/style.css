@@ -23,9 +23,9 @@ body {
 #game-container {
   width: 100%;
   height: 100%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
+  /* 不用 flex 置中：Phaser autoCenter 已用 marginLeft/marginTop 置中 canvas，
+     flex 會再把「含 margin 的盒子」置中一次，canvas 被向右下多推半個留白
+     （手機實測：橫向左留白約 224px、右僅約 81px）。置中只留一種機制。 */
 }
 
 #game-container canvas {
@@ -61,8 +61,11 @@ body {
   position: absolute;
   left: 24px;
   bottom: calc(24px + env(safe-area-inset-bottom, 0px));
-  width: 128px;
-  height: 128px;
+  /* 尺寸隨 canvas 等比縮放（--tc-scale 由 touch.ts 依 canvas 寬設定，上限 1）：
+     手機 canvas 小時固定 128px 搖桿會占直向畫面一半高度、蓋住地圖；
+     max() 保底 72px，仍大於最小觸控目標。 */
+  width: max(72px, calc(128px * var(--tc-scale, 1)));
+  height: max(72px, calc(128px * var(--tc-scale, 1)));
   border-radius: 50%;
   background: rgba(29, 53, 87, 0.35);
   border: 3px solid rgba(255, 255, 255, 0.6);
@@ -80,8 +83,8 @@ body {
 }
 
 #tc-knob {
-  width: 56px;
-  height: 56px;
+  width: max(36px, calc(56px * var(--tc-scale, 1)));
+  height: max(36px, calc(56px * var(--tc-scale, 1)));
   border-radius: 50%;
   background: rgba(255, 255, 255, 0.85);
   border: 2px solid #1d3557;
@@ -98,11 +101,11 @@ body {
 }
 
 #tc-buttons button {
-  width: 92px;
-  height: 92px;
+  width: max(56px, calc(92px * var(--tc-scale, 1)));
+  height: max(56px, calc(92px * var(--tc-scale, 1)));
   border-radius: 50%;
   border: 3px solid rgba(255, 255, 255, 0.7);
-  font-size: 20px;
+  font-size: max(14px, calc(20px * var(--tc-scale, 1)));
   font-weight: 700;
   color: #fff;
   font-family: inherit;
