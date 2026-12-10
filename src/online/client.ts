@@ -6,7 +6,7 @@ import { randomNickname } from './firebase.ts';
  * 線上多人 WebSocket 客戶端：
  * - 連線、30 秒斷線重連、重複連線處理
  * - 只送操作（30Hz 輸入），不送座標/分數
- * - 快照緩冲供渲染插值
+ * - 快照緩衝供渲染插值
  */
 
 export type ConnectionStatus = 'idle' | 'connecting' | 'connected' | 'reconnecting' | 'disconnected' | 'error';

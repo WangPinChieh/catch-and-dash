@@ -21,14 +21,14 @@ describe('存檔系統', () => {
     store.clear();
   });
 
-  it('无存档时返回默认值', () => {
+  it('無存檔時返回默認值', () => {
     const save = loadSave();
     expect(save.version).toBe(defaultSave().version);
     expect(save.stats.matches).toBe(0);
     expect(save.achievements).toEqual({});
   });
 
-  it('持久化与读取', () => {
+  it('持久化与讀取', () => {
     const save = defaultSave();
     save.settings.difficulty = 'hard';
     save.settings.character = 2;
@@ -40,23 +40,23 @@ describe('存檔系統', () => {
     expect(loaded.stats.matches).toBe(3);
   });
 
-  it('损坏的存档自动重建（不崩溃、不丢整个存储）', () => {
+  it('損坏的存檔自動重建（不崩潰、不丟整個存儲）', () => {
     store.set(SAVE_KEY, '{ not valid json !!!');
     const save = loadSave();
     expect(save.stats.matches).toBe(0);
-    // 重建后可正常持久化
+    // 重建後可正常持久化
     persistSave(save);
     expect(loadSave().version).toBe(save.version);
   });
 
-  it('版本不符的存档会被重设', () => {
+  it('版本不符的存檔會被重設', () => {
     const bad = { ...defaultSave(), version: 999 };
     store.set(SAVE_KEY, JSON.stringify(bad));
     const save = loadSave();
     expect(save.version).toBe(defaultSave().version);
   });
 
-  it('重置存档清除资料', () => {
+  it('重置存檔清除資料', () => {
     const save = defaultSave();
     save.settings.difficulty = 'hard';
     save.stats.matches = 9;
@@ -67,7 +67,7 @@ describe('存檔系統', () => {
     expect(fresh.stats.matches).toBe(0);
   });
 
-  it('recordMatch 累计统计并返回新成就', () => {
+  it('recordMatch 累計統計並返回新成就', () => {
     const save = defaultSave();
     const unlocked = recordMatch(save, { won: true, escaped: true, stars: 5, survivalScore: 0, dashUses: 1 });
     expect(save.stats.matches).toBe(1);
@@ -83,14 +83,14 @@ describe('成就系統', () => {
     store.clear();
   });
 
-  it('首次游玩、首次获胜、首次逃生成就', () => {
+  it('首次游玩、首次獲勝、首次逃生成就', () => {
     const host = defaultSave();
-    host.stats.matches = 1; // recordMatch 会先累计场次再检查成就
+    host.stats.matches = 1; // recordMatch 會先累計場次再檢查成就
     const r1 = checkAchievements(host, { won: true, escaped: true, stars: 5, survivalScore: 0, dashUses: 0 });
     expect(r1).toContain('first-play');
     expect(r1).toContain('first-win');
     expect(r1).toContain('first-escape');
-    // 不重复解锁
+    // 不重複解鎖
     const host2 = defaultSave();
     host2.stats.matches = 1;
     host2.stats.wins = 1;
@@ -100,7 +100,7 @@ describe('成就系統', () => {
     expect(r2.filter((id) => ['first-play', 'first-win', 'first-escape'].includes(id))).toEqual([]);
   });
 
-  it('星星收藏家与十场/五胜成就', () => {
+  it('星星收藏家与十場/五勝成就', () => {
     const host = defaultSave();
     host.stats.matches = 10;
     const r = checkAchievements(host, { won: true, escaped: false, stars: 5, survivalScore: 0, dashUses: 0 });
@@ -113,7 +113,7 @@ describe('成就系統', () => {
     expect(r2).toContain('five-wins');
   });
 
-  it('成就为一次性解锁且记录时间戳', () => {
+  it('成就為一次性解鎖且記錄時間戳', () => {
     const host = defaultSave();
     host.stats.matches = 1;
     const ids = checkAchievements(host, { won: false, escaped: false, stars: 2, survivalScore: 0, dashUses: 0 });

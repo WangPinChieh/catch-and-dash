@@ -56,7 +56,7 @@ describe('Worker HTTP API（整合測試）', () => {
     expect(res.status).toBeLessThan(400);
   });
 
-  it('建立房间：回傳 6 位代碼與一次性票證', async () => {
+  it('建立房間：回傳 6 位代碼與一次性票證', async () => {
     const res = await mf.dispatchFetch('http://local/room/create', {
       method: 'POST',
       headers: { 'content-type': 'application/json', 'cf-connecting-ip': '1.2.3.4' },
@@ -70,7 +70,7 @@ describe('Worker HTTP API（整合測試）', () => {
     expect(body.wsPath).toBe(`/ws/${body.code}`);
   });
 
-  it('加入房间：正确代碼可加入并取得 playerId/ticket', async () => {
+  it('加入房間：正確代碼可加入並取得 playerId/ticket', async () => {
     const create = await mf.dispatchFetch('http://local/room/create', {
       method: 'POST',
       headers: { 'content-type': 'application/json', 'cf-connecting-ip': '5.6.7.8' },
@@ -89,7 +89,7 @@ describe('Worker HTTP API（整合測試）', () => {
     expect(body.ticket.length).toBeGreaterThanOrEqual(16);
   });
 
-  it('加入不存在的房间：明确错误而非崩溃', async () => {
+  it('加入不存在的房間：明確錯誤而非崩潰', async () => {
     const res = await mf.dispatchFetch('http://local/room/join', {
       method: 'POST',
       headers: { 'content-type': 'application/json', 'cf-connecting-ip': '9.9.9.9' },
@@ -100,7 +100,7 @@ describe('Worker HTTP API（整合測試）', () => {
     expect(body.code).toBeTruthy();
   });
 
-  it('无效房间代碼格式：400 拒绝（防注入）', async () => {
+  it('無效房間代碼格式：400 拒絕（防注入）', async () => {
     const res = await mf.dispatchFetch('http://local/room/join', {
       method: 'POST',
       headers: { 'content-type': 'application/json', 'cf-connecting-ip': '9.9.9.9' },
@@ -109,7 +109,7 @@ describe('Worker HTTP API（整合測試）', () => {
     expect(res.status).toBe(400);
   });
 
-  it('恶意暱稱被过滤/限制长度（防 XSS 与滥诉）', async () => {
+  it('恶意暱稱被過滤/限制長度（防 XSS 与滥訴）', async () => {
     const create = await mf.dispatchFetch('http://local/room/create', {
       method: 'POST',
       headers: { 'content-type': 'application/json', 'cf-connecting-ip': '11.22.33.44' },
@@ -133,7 +133,7 @@ describe('Worker HTTP API（整合測試）', () => {
     expect(sanitizeName('正常暱稱')).toBe('正常暱稱');
   });
 
-  it('建立房间缺少暱稱：400 拒绝', async () => {
+  it('建立房間缺少暱稱：400 拒絕', async () => {
     const res = await mf.dispatchFetch('http://local/room/create', {
       method: 'POST',
       headers: { 'content-type': 'application/json', 'cf-connecting-ip': '12.34.56.78' },
@@ -142,7 +142,7 @@ describe('Worker HTTP API（整合測試）', () => {
     expect(res.status).toBe(400);
   });
 
-  it('建立频率限制：同 IP 第 6 次被拒（成本保护）', async () => {
+  it('建立頻率限制：同 IP 第 6 次被拒（成本保护）', async () => {
     const ip = '44.55.66.77';
     let lastStatus = 200;
     for (let i = 0; i < 7; i++) {
@@ -156,7 +156,7 @@ describe('Worker HTTP API（整合測試）', () => {
     expect(lastStatus).toBe(429);
   });
 
-  it('Origin 不在允許清單時拒绝', async () => {
+  it('Origin 不在允許清單時拒絕', async () => {
     // 透過一個新的 Miniflare 設定 ALLOWED_ORIGINS 不方便，改測：未設定時允許任意 origin（文件化行為）
     const res = await mf.dispatchFetch('http://local/room/create', {
       method: 'POST',
@@ -172,7 +172,7 @@ describe('Worker HTTP API（整合測試）', () => {
     expect(res.status).toBe(404);
   });
 
-  it('WebSocket 端點收到非升級请求时拒绝（400）', async () => {
+  it('WebSocket 端點收到非升級請求時拒絕（400）', async () => {
     const res = await mf.dispatchFetch('http://local/ws/ABCDEF');
     expect(res.status).toBeGreaterThanOrEqual(400);
   });

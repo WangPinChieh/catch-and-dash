@@ -17,12 +17,12 @@ describe('雲端失效降級（未設定環境變數）', () => {
     expect(getSession()).toBeNull();
   });
 
-  it('随机暱稱：非空、不含敏感資料、每次可不同但格式穩定', () => {
+  it('隨機暱稱：非空、不含敏感資料、每次可不同但格式穩定', () => {
     const n1 = randomNickname();
     const n2 = randomNickname();
     expect(n1.length).toBeGreaterThan(0);
     expect(n2.length).toBeGreaterThan(0);
-    // 不收集真实姓名：暱稱由固定詞庫組合
+    // 不收集真實姓名：暱稱由固定詞庫組合
     expect(typeof n1).toBe('string');
   });
 });

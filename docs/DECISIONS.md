@@ -7,8 +7,8 @@
 
 ## D002：核心邏輯獨立為純 TS 模組（src/core）
 **決策**：simulation/ai/pathfinding/maps 不 import Phaser/DOM/localStorage。
-**理由**：同一份模擬程式碼在浏览器（單人）與 Worker（線上權威）執行；
-server typecheck 不需 DOM lib；單元測試不需浏览器環境。
+**理由**：同一份模擬程式碼在瀏覽器（單人）與 Worker（線上權威）執行；
+server typecheck 不需 DOM lib；單元測試不需瀏覽器環境。
 **代價**：achievements 需定義 `AchievementHost` 最小介面避免依賴 save.ts。
 
 ## D003：伺服器權威 + 只送輸入
@@ -22,8 +22,8 @@ server typecheck 不需 DOM lib；單元測試不需浏览器環境。
 
 ## D005：雲端全部選用，未設定即降級
 **決策**：Firebase/Worker 未設定環境變數時，`readConfig()`/`VITE_WS_URL` 回 null，
-UI 顯示「尚未設定」，單人與本機雙人完全不受影响。
-**理由**：零成本部署門槛；GitHub Pages 靜置即可玩；避免兒童用戶碰到設定错误。
+UI 顯示「尚未設定」，單人與本機雙人完全不受影響。
+**理由**：零成本部署門檻；GitHub Pages 靜置即可玩；避免兒童用戶碰到設定錯誤。
 
 ## D006：獎勵全部非能力型
 **決策**：成就只解鎖帽子與標題，無能力加成、無付費、無抽獎。

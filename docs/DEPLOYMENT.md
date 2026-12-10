@@ -104,7 +104,7 @@ VITE_FIREBASE_PROJECT_ID=...
 | Workers Free DO | 10k 請求/日（SQLite DO） | 拒絕請求 |
 | Firebase Spark | Firestore 50k 讀/寫/日、1GiB 儲存 | 拒絕寫入（不會計費） |
 
-**所有服務超限均為「拒絕」而非「計費」，只要不主動升级付費方案，帳單恒為 NT$0。**
+**所有服務超限均為「拒絕」而非「計費」，只要不主動升級付費方案，帳單恒為 NT$0。**
 估算與實測記錄見 `docs/PROGRESS.md` 與 `MANUAL_SETUP.md`。
 
 ## 6. CORS / 網域

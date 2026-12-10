@@ -1,5 +1,5 @@
 /**
- * 多人同步測試：伺服器權威模擬的基礎是「确定性」。
+ * 多人同步測試：伺服器權威模擬的基礎是「確定性」。
  * 相同 seed + 相同輸入序列 → 兩台伺服器（同種子 Simulation）必須產生完全相同的狀態，
  * 這是快照同步與重播觀戰的基礎；也驗證視野過濾（隱藏角色座標絕不下傳的核心邏輯）。
  */
@@ -40,7 +40,7 @@ function runDeterministic(seed: number): { x: number; y: number; tick: number }[
   return trail;
 }
 
-describe('多人同步：确定性與视野過濾', () => {
+describe('多人同步：確定性與視野過濾', () => {
   it('相同 seed + 相同輸入 → 完全相同的軌跡（伺服器權威同步基礎）', () => {
     const a = runDeterministic(424242);
     const b = runDeterministic(424242);
@@ -56,7 +56,7 @@ describe('多人同步：确定性與视野過濾', () => {
     expect(mk(7)).toBe(mk(7)); // 同 seed 可重現
   });
 
-  it('草叢中的角色對遠方玩家不可見（隐藏角色座標絕不下傳）', () => {
+  it('草叢中的角色對遠方玩家不可見（隱藏角色座標絕不下傳）', () => {
     const actors: ActorConfig[] = [
       { id: 'p1', name: '玩家1', team: 'thief', isHuman: true, charIndex: 0 },
       { id: 'p2', name: '玩家2', team: 'thief', isHuman: true, charIndex: 1 },
@@ -64,10 +64,10 @@ describe('多人同步：确定性與视野過濾', () => {
     const sim = new Simulation(makeConfig(99, actors));
     const p2 = sim.getActor('p2');
     expect(p2).toBeTruthy();
-    // 直接验证：可见性函数存在且回传 id 列表（不含自己以外的隐藏者时）
+    // 直接驗证：可見性函數存在且回傳 id 列表（不含自己以外的隱藏者時）
     const visible = sim.visibleActorsTo('p1');
     expect(Array.isArray(visible)).toBe(true);
-    // 把 p2 传送到 p1 旁边 → 必须可见
+    // 把 p2 傳送到 p1 旁邊 → 必須可見
     const p1 = sim.getActor('p1');
     if (p1 && p2) {
       p2.x = p1.x + 20;
@@ -82,11 +82,11 @@ describe('多人同步：确定性與视野過濾', () => {
     const sim = new Simulation(makeConfig(5, [{ id: 'p1', name: '玩家1', team: 'thief', isHuman: true, charIndex: 0 }]));
     const before = sim.getActor('p1');
     const bx = before?.x ?? 0;
-    // 模拟恶意客户端：尝试巨大输入（simulation 內部會 clamp 到 [-1,1]）
+    // 模擬恶意客戶端：嘗試巨大输入（simulation 內部會 clamp 到 [-1,1]）
     sim.setInput('p1', { moveX: 9999, moveY: -9999, dash: false, useItem: false });
     for (let i = 0; i < 30; i++) sim.step(1 / 30);
     const after = sim.getActor('p1');
-    // 30 tick × 最大速度也不应在单帧穿墙；位移必须是有限值
+    // 30 tick × 最大速度也不應在單帧穿牆；位移必須是有限值
     expect(Number.isFinite(after?.x ?? NaN)).toBe(true);
     expect(Number.isFinite(after?.y ?? NaN)).toBe(true);
     expect(Math.abs((after?.x ?? bx) - bx)).toBeLessThan(200);

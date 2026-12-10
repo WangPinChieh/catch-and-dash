@@ -19,7 +19,7 @@
 │  src/save/         LocalStorage 版本化存檔                          │
 │  src/online/       Firebase（選用）+ WebSocket client               │
 └─────────────────────────────────────────────────────────────────────┘
-            │ 本機：Simulation 直接在浏览器跑
+            │ 本機：Simulation 直接在瀏覽器跑
             │ 線上：只送輸入（30Hz），伺服器 authoritative
             ▼
 ┌─────────────── Cloudflare Workers（選用，Free Plan）────────────────┐

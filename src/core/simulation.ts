@@ -55,7 +55,7 @@ export class Simulation {
 
   private setup(): void {
     const map = this.map;
-    // 隨機逃生點（远離小偷出生點）
+    // 隨機逃生點（遠離小偷出生點）
     const escapeCandidates = map.escapeSpots.filter(
       (e) => !map.spawnThief.some((s) => Math.abs(s.x - e.x) + Math.abs(s.y - e.y) < 4),
     );
@@ -366,7 +366,7 @@ export class Simulation {
         }
         continue;
       }
-      // 其他道具：无道具的小偷可拾取
+      // 其他道具：無道具的小偷可拾取
       for (const actor of this.actors) {
         if (actor.caught || actor.escaped || actor.item) continue;
         if (dist(actor.x, actor.y, item.x, item.y) < BALANCE.actorRadius + 6) {
@@ -521,7 +521,7 @@ export class Simulation {
     }
   }
 
-  /** 觀察者可否看見目标（视野 + 牆遮挡 + 草叢躲藏）。AI 與客戶端共用。 */
+  /** 觀察者可否看見目標（視野 + 牆遮擋 + 草叢躲藏）。AI 與客戶端共用。 */
   canSee(observer: ActorState, target: ActorState): boolean {
     if (observer.caught || observer.escaped || target.caught || target.escaped) return false;
     const params = observer.ai ? DIFFICULTY_PARAMS[this.config.difficulty] : null;
@@ -532,7 +532,7 @@ export class Simulation {
     return hasLineOfSight(this.map, observer.x, observer.y, target.x, target.y);
   }
 
-  /** 依玩家视野過濾可見角色（線上模式快照用；隱藏角色不傳送坐标）。 */
+  /** 依玩家視野過濾可見角色（線上模式快照用；隱藏角色不傳送坐標）。 */
   visibleActorsTo(actorId: string): ActorState[] {
     const me = this.getActor(actorId);
     if (!me) return [];

@@ -16,7 +16,7 @@ function makeSim(overrides: Partial<SimConfig> & { actors: ActorConfig[] }): Sim
 }
 
 describe('Simulation 核心邏輯', () => {
-  it('相同种子 + 相同输入 => 完全相同的結果（确定性）', () => {
+  it('相同種子 + 相同输入 => 完全相同的結果（確定性）', () => {
     const actors: ActorConfig[] = [
       { id: 'p1', name: 'A', team: 'thief', isHuman: true },
       { id: 'p2', name: 'B', team: 'police', isHuman: true },
@@ -37,7 +37,7 @@ describe('Simulation 核心邏輯', () => {
     expect(a1?.y).toBe(a2?.y);
   });
 
-  it('星星可拾取：碰到星星星星数增加且事件触发', () => {
+  it('星星可拾取：碰到星星星星數增加且事件觸發', () => {
     const sim = makeSim({ actors: [{ id: 'p1', name: 'A', team: 'thief', isHuman: true }] });
     const star = sim.stars[0];
     expect(star).toBeDefined();
@@ -53,7 +53,7 @@ describe('Simulation 核心邏輯', () => {
     expect(events.some((e) => e.type === 'starTaken')).toBe(true);
   });
 
-  it('警察碰触小偷 => 逮捕并结束（thief 模式警察胜）', () => {
+  it('警察碰觸小偷 => 逮捕並結束（thief 模式警察勝）', () => {
     const sim = makeSim({
       actors: [
         { id: 'p1', name: 'T', team: 'thief', isHuman: true },
@@ -71,7 +71,7 @@ describe('Simulation 核心邏輯', () => {
     expect(sim.winner).toBe('police');
   });
 
-  it('收集 5 颗星星后到达逃生点 => 小偷胜', () => {
+  it('收集 5 顆星星後到達逃生點 => 小偷勝', () => {
     const sim = makeSim({ actors: [{ id: 'p1', name: 'T', team: 'thief', isHuman: true }] });
     const thief = sim.getActor('p1');
     expect(thief).toBeDefined();
@@ -85,7 +85,7 @@ describe('Simulation 核心邏輯', () => {
     expect(sim.winner).toBe('thief');
   });
 
-  it('星星不足时逃生点无效', () => {
+  it('星星不足時逃生點無效', () => {
     const sim = makeSim({ actors: [{ id: 'p1', name: 'T', team: 'thief', isHuman: true }] });
     const thief = sim.getActor('p1');
     if (!thief || !sim.escapePoint) return;
@@ -95,7 +95,7 @@ describe('Simulation 核心邏輯', () => {
     expect(thief.escaped).toBe(false);
   });
 
-  it('生存模式没有逃生机制：集满星到达逃生点也不会 escaped', () => {
+  it('生存模式没有逃生機制：集滿星到達逃生點也不會 escaped', () => {
     const sim = makeSim({ mode: 'survival', durationSec: 100, actors: [{ id: 'p1', name: 'T', team: 'thief', isHuman: true }], maxAIPolice: 2 });
     const thief = sim.getActor('p1');
     if (!thief || !sim.escapePoint) return;
@@ -107,7 +107,7 @@ describe('Simulation 核心邏輯', () => {
     expect(sim.status).toBe('playing');
   });
 
-  it('时间耗尽 => 警察胜（未逃生）', () => {
+  it('時間耗尽 => 警察勝（未逃生）', () => {
     const sim = makeSim({
       durationSec: 1,
       actors: [
@@ -115,7 +115,7 @@ describe('Simulation 核心邏輯', () => {
         { id: 'p2', name: 'P', team: 'police', isHuman: true },
       ],
     });
-    // 把小偷移到远处避免逮捕
+    // 把小偷移到遠處避免逮捕
     const thief = sim.getActor('p1');
     if (thief) {
       thief.x = TILE * 1.5;
@@ -127,7 +127,7 @@ describe('Simulation 核心邏輯', () => {
     expect(sim.winner).toBe('police');
   });
 
-  it('衝刺：速度提升、1 秒后结束、8 秒冷却', () => {
+  it('衝刺：速度提升、1 秒後結束、8 秒冷卻', () => {
     const sim = makeSim({ actors: [{ id: 'p1', name: 'T', team: 'thief', isHuman: true }] });
     const actor = sim.getActor('p1');
     if (!actor) return;
@@ -137,24 +137,24 @@ describe('Simulation 核心邏輯', () => {
     const normalStep = BALANCE.baseSpeed / 60;
     const dashX = actor.x - (sim.getActor('p1')?.x ?? 0); // noop
     void dashX;
-    // 冲刺期间位移应大于正常速度
+    // 衝刺期間位移應大於正常速度
     const before = actor.x;
     sim.step(1 / 60);
     const dashDist = actor.x - before;
     expect(dashDist).toBeGreaterThan(normalStep * 1.2);
-    // 冷却存在
+    // 冷卻存在
     expect(actor.dashCooldown).toBeGreaterThan(0);
-    // 冲刺 1 秒后结束
+    // 衝刺 1 秒後結束
     for (let i = 0; i < 70; i++) sim.step(1 / 60);
     expect(actor.dashTimer).toBe(0);
     expect(actor.dashCooldown).toBeGreaterThan(0);
   });
 
-  it('香蕉皮：拾取后减速；泡泡：遮蔽视野；鞋：加速', () => {
+  it('香蕉皮：拾取後減速；泡泡：遮蔽視野；鞋：加速', () => {
     const sim = makeSim({ actors: [{ id: 'p1', name: 'T', team: 'thief', isHuman: true }] });
     const actor = sim.getActor('p1');
     if (!actor) return;
-    // 直接放香蕉皮在脚边
+    // 直接放香蕉皮在脚邊
     sim.items.push({ id: 9001, type: 'banana', x: actor.x, y: actor.y });
     sim.step(1 / 60);
     expect(actor.slowTimer).toBeGreaterThan(0);
@@ -171,7 +171,7 @@ describe('Simulation 核心邏輯', () => {
     expect(actor.boostTimer).toBe(BALANCE.boostDuration);
   });
 
-  it('草叢标记正确', () => {
+  it('草叢標記正確', () => {
     const sim = makeSim({ actors: [{ id: 'p1', name: 'T', team: 'thief', isHuman: true }] });
     const map = sim.map;
     let bushSpot = false;
@@ -192,7 +192,7 @@ describe('Simulation 核心邏輯', () => {
     expect(bushSpot).toBe(true);
   });
 
-  it('生存模式：警察逐波生成、分数累计、结束后状态正确', () => {
+  it('生存模式：警察逐波生成、分數累計、結束後狀態正確', () => {
     const sim = makeSim({ mode: 'survival', durationSec: 100, actors: [{ id: 'p1', name: 'T', team: 'thief', isHuman: true }], maxAIPolice: 4 });
     const startPolice = sim.actors.filter((a) => a.team === 'police').length;
     for (let i = 0; i < 60 * 65; i++) sim.step(1 / 60);
@@ -201,7 +201,7 @@ describe('Simulation 核心邏輯', () => {
     expect(sim.status).toBe('ended');
   });
 
-  it('感染模式：被抓的小偷变成警察', () => {
+  it('感染模式：被抓的小偷變成警察', () => {
     const sim = makeSim({
       mode: 'infection',
       actors: [
@@ -221,7 +221,7 @@ describe('Simulation 核心邏輯', () => {
     expect(sim.winner).toBe('police');
   });
 
-  it('感染模式：時間耗盡仍有小偷 => 小偷胜', () => {
+  it('感染模式：時間耗盡仍有小偷 => 小偷勝', () => {
     const sim = makeSim({
       mode: 'infection',
       durationSec: 1,
@@ -270,7 +270,7 @@ describe('Simulation 核心邏輯', () => {
     expect(thief.dashCooldown).toBe(0);
   });
 
-  it('经典模式：所有小偷被抓 => 警察胜', () => {
+  it('經典模式：所有小偷被抓 => 警察勝', () => {
     const sim = makeSim({
       mode: 'classic',
       actors: [
@@ -319,7 +319,7 @@ describe('Simulation 核心邏輯', () => {
     expect(sim.status).toBe('playing');
   });
 
-  it('合作模式：隊友碰触監牢 => rescued 事件、2.5 秒無敵、回到監牢位置', () => {
+  it('合作模式：隊友碰觸監牢 => rescued 事件、2.5 秒無敵、回到監牢位置', () => {
     const sim = makeSim({
       mode: 'coop',
       actors: [
@@ -335,7 +335,7 @@ describe('Simulation 核心邏輯', () => {
     police.y = t1.y;
     sim.step(1 / 60);
     expect(t1.inJail).toBe(true);
-    // 警察移遠、隊友碰触監牢
+    // 警察移遠、隊友碰觸監牢
     police.x = TILE * 1.5;
     police.y = TILE * 1.5;
     t2.x = (sim.map.jail.x + 0.5) * TILE;
@@ -383,7 +383,7 @@ describe('Simulation 核心邏輯', () => {
     expect(t1.inJail).toBe(true);
   });
 
-  it('合作模式：被救援的小偷達星星數並抵達逃生點 => 小偷胜', () => {
+  it('合作模式：被救援的小偷達星星數並抵達逃生點 => 小偷勝', () => {
     const sim = makeSim({
       mode: 'coop',
       actors: [
@@ -394,7 +394,7 @@ describe('Simulation 核心邏輯', () => {
     });
     const [t1, police] = [sim.getActor('p1'), sim.getActor('p3')];
     if (!t1 || !police || !sim.map.jail || !sim.escapePoint) return;
-    // 讓 t1 处于可救援狀態後直接模拟救援完成
+    // 讓 t1 處於可救援狀態後直接模擬救援完成
     t1.stars = sim.config.starsToEscape;
     t1.invulnTimer = 0;
     t1.x = (sim.escapePoint.x + 0.5) * TILE;
@@ -407,7 +407,7 @@ describe('Simulation 核心邏輯', () => {
     expect(sim.winner).toBe('thief');
   });
 
-  it('合作模式：時間耗盡且无人逃脫 => 警察胜', () => {
+  it('合作模式：時間耗盡且無人逃脫 => 警察勝', () => {
     const sim = makeSim({
       mode: 'coop',
       durationSec: 1,
@@ -419,7 +419,7 @@ describe('Simulation 核心邏輯', () => {
     const thief = sim.getActor('p1');
     const police = sim.getActor('p2');
     if (!thief || !police) return;
-    // 彼此远离，避免时间结束前发生逮捕/逃生
+    // 彼此遠離，避免時間結束前發生逮捕/逃生
     thief.x = TILE * 1.5;
     thief.y = TILE * (sim.map.rows - 1.5);
     police.x = TILE * (sim.map.cols - 1.5);
@@ -429,7 +429,7 @@ describe('Simulation 核心邏輯', () => {
     expect(sim.winner).toBe('police');
   });
 
-  it('视野：墙后看不到、草叢近距离才暴露', () => {
+  it('視野：牆後看不到、草叢近距離才暴露', () => {
     const sim = makeSim({
       actors: [
         { id: 'p1', name: 'P', team: 'police', isHuman: false, aiKind: 'policeAI' },
@@ -439,7 +439,7 @@ describe('Simulation 核心邏輯', () => {
     const police = sim.getActor('p1');
     const thief = sim.getActor('p2');
     if (!police || !thief) return;
-    // 相隔很远 => 看不到
+    // 相隔很遠 => 看不到
     thief.x = TILE * (sim.map.cols - 1.5);
     thief.y = TILE * (sim.map.rows - 1.5);
     police.x = TILE * 1.5;
@@ -457,7 +457,7 @@ describe('Simulation 核心邏輯', () => {
     const police = sim.getActor('p1');
     const thief = sim.getActor('p2');
     if (!police || !thief) return;
-    // 把小偷放在很远的墙后
+    // 把小偷放在很遠的牆後
     thief.x = TILE * (sim.map.cols - 1.5);
     thief.y = TILE * (sim.map.rows - 1.5);
     const visible = sim.visibleActorsTo('p1');
@@ -466,7 +466,7 @@ describe('Simulation 核心邏輯', () => {
     expect(ids).not.toContain('p2');
   });
 
-  it('一局 150 秒内固定步长时间效能可接受（<2s 墙钟）', () => {
+  it('一局 150 秒内固定步長時間效能可接受（<2s 牆鐘）', () => {
     const sim = makeSim({
       mode: 'survival',
       durationSec: 150,
@@ -478,7 +478,7 @@ describe('Simulation 核心邏輯', () => {
     let steps = 0;
     while (sim.status === 'playing' && steps < 60 * 160) {
       sim.setInput('p1', { moveX: Math.sin(steps / 30), moveY: Math.cos(steps / 30), dash: false, useItem: false });
-      if (player) player.invulnTimer = 1; // 避免被捕导致提前结束，专测效能
+      if (player) player.invulnTimer = 1; // 避免被捕导致提前結束，專測效能
       sim.step(1 / 60);
       steps++;
     }

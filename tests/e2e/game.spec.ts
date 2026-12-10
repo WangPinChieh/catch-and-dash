@@ -1,6 +1,6 @@
 /**
  * E2E 測試：實際啟動建置後的遊戲（vite preview），
- * 驗證載入、選單、單人開局、键盘移動、暫停、回應式版面、無主控台錯誤。
+ * 驗證載入、選單、單人開局、鍵盤移動、暫停、回應式版面、無主控台錯誤。
  * Phaser 繪製在 canvas 上，無法用 DOM 選取器點按钮，
  * 因此使用 main.ts 暴露的 __catchDash hook 檢查/驅動場景。
  */
@@ -44,12 +44,12 @@ test.describe('Catch & Dash E2E', () => {
     // 玩幾秒確保場景更新無錯誤
     await page.waitForTimeout(2000);
     const errors = (page as Page & { _errors?: string[] })._errors ?? [];
-    // 過濾掉與雲端可選功能相關的预期警告（未設定 Firebase 環境變數）
+    // 過濾掉與雲端可選功能相關的預期警告（未設定 Firebase 環境變數）
     const real = errors.filter((e) => !/firebase|firestore|emulator/i.test(e));
     expect(real).toEqual([]);
   });
 
-  test('單人模式：進入遊戲、倒數結束、键盘移動角色', async ({ page }) => {
+  test('單人模式：進入遊戲、倒數結束、鍵盤移動角色', async ({ page }) => {
     await loadGame(page);
     await page.evaluate(() =>
       window.__catchDash?.goTo('game', { mode: 'thief', mapId: 'amusement', difficulty: 'easy' }),
@@ -76,7 +76,7 @@ test.describe('Catch & Dash E2E', () => {
     await page.waitForFunction(() => window.__catchDash?.gameState() !== null, undefined, { timeout: 10_000 });
     // 倒數結束前無法暫停（設計如此）
     await page.waitForFunction(() => (window.__catchDash?.gameState()?.countdown ?? 1) <= 0, undefined, { timeout: 15_000 });
-    // 确保 canvas 获得焦点；若首次按键被吞（头浏览器焦点时序），再按一次
+    // 確保 canvas 獲得焦點；若首次按鍵被吞（頭瀏覽器焦點時序），再按一次
     await page.locator('canvas').click({ position: { x: 10, y: 10 } });
     const pressUntil = async (want: boolean) => {
       for (let i = 0; i < 5; i++) {
@@ -98,7 +98,7 @@ test.describe('Catch & Dash E2E', () => {
     await pressUntil(false);
   });
 
-  test('逃生點解鎖：收集 5 顆星星後发光', async ({ page }) => {
+  test('逃生點解鎖：收集 5 顆星星後發光', async ({ page }) => {
     await loadGame(page);
     await page.evaluate(() =>
       window.__catchDash?.goTo('game', { mode: 'thief', mapId: 'amusement', difficulty: 'easy' }),
@@ -169,7 +169,7 @@ test.describe('Catch & Dash E2E', () => {
       const key = Object.keys(localStorage).find((k) => k.startsWith('catchDash'));
       return key ?? null;
     });
-    // 首次載入可能尚未寫入存檔（lazy），允许 null；但若有寫入必須可解析
+    // 首次載入可能尚未寫入存檔（lazy），允許 null；但若有寫入必須可解析
     if (saved) {
       const data = await page.evaluate((k) => localStorage.getItem(k), saved);
       expect(() => JSON.parse(data ?? '')).not.toThrow();

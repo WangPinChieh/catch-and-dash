@@ -83,7 +83,7 @@ export function resetSave(): SaveData {
   return fresh;
 }
 
-/** 記錄一局結果并回傳新完成的成就。 */
+/** 記錄一局結果並回傳新完成的成就。 */
 export function recordMatch(
   data: SaveData,
   result: { won: boolean; escaped: boolean; stars: number; survivalScore?: number; dashUses?: number },

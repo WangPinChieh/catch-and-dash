@@ -1,6 +1,6 @@
 /**
  * Firestore 權威寫入（Worker 端，最小權限服務帳戶）。
- * 透過 Firestore REST API 寫入战績與獎勵；交易 + 唯一 doc id 保證冪等。
+ * 透過 Firestore REST API 寫入戰績與獎勵；交易 + 唯一 doc id 保證冪等。
  * 失敗有限重試且不阻塞結算；秘密只存在 Worker secrets。
  */
 
@@ -110,7 +110,7 @@ export async function writeMatchResult(result: MatchResult, serviceAccountJson: 
           }),
         });
       }
-      // 2. 写入对战结果（30 天後由排程清理，不依赖付费 TTL）
+      // 2. 寫入對戰結果（30 天後由排程清理，不依賴付費 TTL）
       await fetch(`${base}/matches`, {
         method: 'POST',
         headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json' },

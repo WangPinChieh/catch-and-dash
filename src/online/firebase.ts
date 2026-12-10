@@ -1,7 +1,7 @@
 /**
  * Firebase 雲端存檔（Spark 免費方案、匿名登入）。
  * 全部為選用：未設定環境變數或初始化失敗時，遊戲完全不受影響（本機模式）。
- * 不收集真实姓名、生日、電子邮件、照片、位置。
+ * 不收集真實姓名、生日、電子郵件、照片、位置。
  */
 
 import type { Firestore } from 'firebase/firestore';
@@ -76,7 +76,7 @@ export function getSession(): CloudSession | null {
   return session;
 }
 
-/** 隨機默認暱稱（小朋友friendly，不收集真实姓名）。 */
+/** 隨機默認暱稱（小朋友friendly，不收集真實姓名）。 */
 export function randomNickname(): string {
   const adj = ['快樂', '勇敢', '聰明', '閃閃', '飛飛', '甜甜'];
   const noun = ['小猫', '小狗', '小兔', '小熊', '星星', '泡泡'];
@@ -117,13 +117,13 @@ export async function saveCloudProfile(profile: CloudProfile): Promise<boolean> 
   }
 }
 
-/** 删除玩家雲端資料與匿名帳號（隱私权：家長可要求清除）。 */
+/** 刪除玩家雲端資料與匿名帳號（隱私權：家長可要求清除）。 */
 export async function deleteCloudAccount(): Promise<boolean> {
   if (!session || !db) return false;
   try {
     const { doc, collection, getDocs, writeBatch, deleteField } = await import('firebase/firestore');
     const dbRef = db as Firestore;
-    // 删除關聯資料：progress/{uid}、users/{uid}
+    // 刪除關聯資料：progress/{uid}、users/{uid}
     const batch = writeBatch(dbRef);
     batch.delete(doc(dbRef, 'users', session.uid));
     batch.delete(doc(dbRef, 'progress', session.uid));

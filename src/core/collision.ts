@@ -70,7 +70,7 @@ function resolveAxis(
   return from;
 }
 
-/** 兩點之間视線是否被牆阻挡（网格 DDA）。 */
+/** 兩點之間視線是否被牆阻擋（网格 DDA）。 */
 export function hasLineOfSight(map: MapDef, x0: number, y0: number, x1: number, y1: number): boolean {
   const t0x = x0 / TILE;
   const t0y = y0 / TILE;

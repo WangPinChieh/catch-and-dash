@@ -3,10 +3,10 @@ import { Simulation } from '../../src/core/simulation.ts';
 import { TILE } from '../../src/core/types.ts';
 import { aiStateOf } from '../../src/core/ai.ts';
 
-/** AI 行为测试：验证状态机、视野限制、难度差异。 */
+/** AI 行為測試：驗证狀態機、視野限制、難度差異。 */
 import { getMap } from '../../src/core/maps.ts';
 
-/** 找一段水平无墙通道，返回左右两端（保证视线通畅）。 */
+/** 找一段水平無牆通道，返回左右两端（保证視線通暢）。 */
 function findOpenSegment(len: number): { ax: number; ay: number; bx: number; by: number } | null {
   const map = getMap('amusement');
   for (let y = 1; y < map.rows - 1; y++) {
@@ -27,7 +27,7 @@ function step(sim: Simulation, seconds: number): void {
 }
 
 describe('AI 行為', () => {
-  it('警察 AI 看到小偷后进入 chase 状态并朝目标移动', () => {
+  it('警察 AI 看到小偷後進入 chase 狀態並朝目標移動', () => {
     const sim = new Simulation({
       mode: 'police',
       mapId: 'amusement',
@@ -50,19 +50,19 @@ describe('AI 行為', () => {
     police.y = seg.ay;
     thief.x = seg.bx;
     thief.y = seg.by;
-    // 确认视野成立
+    // 確認視野成立
     expect(sim.canSee(police, thief)).toBe(true);
     step(sim, 0.5);
     const fsm = aiStateOf(police);
     expect(fsm === 'chase' || fsm === 'search').toBe(true);
-    // 小偷站着不动：警察应明显靠近
+    // 小偷站着不動：警察應明顯靠近
     const d0 = Math.hypot(police.x - thief.x, police.y - thief.y);
     step(sim, 1.5);
     const d1 = Math.hypot(police.x - thief.x, police.y - thief.y);
     expect(d1).toBeLessThan(d0);
   });
 
-  it('小偷 AI 会躲避警察并收集星星', () => {
+  it('小偷 AI 會躲避警察並收集星星', () => {
     const sim = new Simulation({
       mode: 'thief',
       mapId: 'amusement',
@@ -80,11 +80,11 @@ describe('AI 行為', () => {
     step(sim, 30);
     const fsm = aiStateOf(thiefAI);
     expect(fsm).toBeTruthy();
-    // 小偷星星数应随时间增加（会去找星星）
+    // 小偷星星數應隨時間增加（會去找星星）
     expect(thiefAI.stars).toBeGreaterThan(0);
   });
 
-  it('AI 不会读取不可见对手位置：墙后小偷不会被隔墙追捕', () => {
+  it('AI 不會讀取不可見對手位置：牆後小偷不會被隔牆追捕', () => {
     const sim = new Simulation({
       mode: 'thief',
       mapId: 'maze',
@@ -100,17 +100,17 @@ describe('AI 行為', () => {
     const police = sim.getActor('ai');
     const thief = sim.getActor('thief');
     if (!police || !thief) return;
-    // 警察固定不动，小偷放到地图另一端的墙后
+    // 警察固定不動，小偷放到地圖另一端的牆後
     thief.x = TILE * (sim.map.cols - 1.5);
     thief.y = TILE * (sim.map.rows - 1.5);
     step(sim, 5);
-    // hard 难度视野 7 格，警察不应直接穿越整个地图追到小偷出生区
+    // hard 難度視野 7 格，警察不應直接穿越整個地圖追到小偷出生區
     const farEnd = TILE * 1.5;
     expect(Math.hypot(police.x - farEnd, police.y - farEnd)).toBeGreaterThan(4 * TILE);
   });
 
-  it('easy 难度反应时间比 hard 长', () => {
-    // easy reactionSec 1.2 > hard 0.25：同场景下 hard 应更快进入追逐
+  it('easy 難度反應時間比 hard 長', () => {
+    // easy reactionSec 1.2 > hard 0.25：同場景下 hard 應更快進入追逐
     const mk = (difficulty: 'easy' | 'hard') => {
       const sim = new Simulation({
         mode: 'police',
@@ -142,12 +142,12 @@ describe('AI 行為', () => {
     const easyChasing = aiStateOf(easy.police) === 'chase';
     step(hard.sim, 0.3);
     const hardChasing = aiStateOf(hard.police) === 'chase';
-    // hard 反应更快：0.3 秒后已进入 chase
+    // hard 反應更快：0.3 秒後已進入 chase
     expect(hardChasing).toBe(true);
     expect(easyChasing).toBe(false);
   });
 
-  it('AI 全对局模拟：完整 150 秒局可正常结束（无死锁/崩溃）', () => {
+  it('AI 全對局模擬：完整 150 秒局可正常結束（無死鎖/崩潰）', () => {
     const sim = new Simulation({
       mode: 'thief',
       mapId: 'park',

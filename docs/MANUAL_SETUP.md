@@ -69,7 +69,7 @@ firebase emulators:start --only auth,firestore
 - [ ] 8 人房間壓力測試（可用 wrangler dev + 多開瀏覽器）
 - [ ] 確認 Worker Dashboard 配額使用量（應遠低於免費額度）
 - [ ]  Firebase 匿名帳號建立、存檔跨裝置同步
-- [ ] 清除浏览器資料後匿名帳號遺失的提示已顯示（T402 要求）
+- [ ] 清除瀏覽器資料後匿名帳號遺失的提示已顯示（T402 要求）
 
 ## 5. 已知環境限制（本機開發時）
 

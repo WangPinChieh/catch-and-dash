@@ -17,7 +17,7 @@ describe('碰撞與視野', () => {
     for (let y = 1; y < map.rows - 1 && !found; y++) {
       for (let x = 1; x < map.cols - 1 && !found; x++) {
         if (map.tiles[y * map.cols + x] === 1 && map.tiles[y * map.cols + (x + 1)] !== 1) {
-          // 從左側向右移动撞墙
+          // 從左側向右移動撞牆
           const startX = (x - 1 + 0.5) * TILE;
           const yCenter = (y + 0.5) * TILE;
           const pos = moveWithCollision(map, startX, yCenter, 200, 0, R);
@@ -39,7 +39,7 @@ describe('碰撞與視野', () => {
           const startY = (y - 0.5) * TILE;
           const startX = (x + 0.5) * TILE;
           const pos = moveWithCollision(map, startX, startY, 3, 8, R);
-          // Y 方向应该能前进
+          // Y 方向應該能前進
           expect(pos.y).toBeGreaterThan(startY);
           return;
         }
@@ -47,8 +47,8 @@ describe('碰撞與視野', () => {
     }
   });
 
-  it('墙会遮挡视线', () => {
-    // 找一条穿过墙的两点视线
+  it('牆會遮擋視線', () => {
+    // 找一條穿過牆的两點視線
     for (let y = 2; y < map.rows - 2; y++) {
       for (let x = 2; x < map.cols - 3; x++) {
         const a = map.tiles[y * map.cols + x] !== 1;
@@ -62,7 +62,7 @@ describe('碰撞與視野', () => {
         }
       }
     }
-    expect(true).toBe(true); // 找不到穿墙视线也不失败
+    expect(true).toBe(true); // 找不到穿牆視線也不失敗
   });
 
   it('空曠處視線通暢', () => {

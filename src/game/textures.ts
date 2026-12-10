@@ -2,7 +2,7 @@ import Phaser from 'phaser';
 
 /**
  * 程序化生成所有遊戲素材（糖果、星星、泡泡、卡通角色），
- * 无外部素材、無授權問題，風格一致且可愛。
+ * 無外部素材、無授權問題，風格一致且可愛。
  */
 
 export const CHAR_COLORS = [0xff8fab, 0xffd166, 0x8ecae6, 0xbdb2ff];

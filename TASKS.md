@@ -61,7 +61,7 @@
 - [x] T202 實作生存模式：逐步增加 AI 壓力，設定數量上限。
 - [x] T203 新增迷宮與公園地圖，驗證可達性與出生點公平性。
 - [x] T204 新增非能力型獎勵：帽子、服裝、稱號及成就；不提供付費或抽獎機制。
-- [ ] T205 進行兒童可用性測試（需家長協助）：是否能理解目標、操作、失敗原因及重新開始；記錄觀察，不收集個資。（待人工：需真实小朋友與家長）
+- [ ] T205 進行兒童可用性測試（需家長協助）：是否能理解目標、操作、失敗原因及重新開始；記錄觀察，不收集個資。（待人工：需真實小朋友與家長）
 
 驗收：兩位玩家可完成一局；所有地圖可完成目標；無雲端依賴。
 
@@ -75,7 +75,7 @@
 - [ ] T307 實作經典警匪戰、合作救援（碰觸監牢救隊友）、感染模式（被抓轉警察，最後未被抓者獲勝；時間到仍有小偷則存活者獲勝）。先完成經典模式再擴充。（部分完成：伺服器已支援 classic/coop/infection 模式切換；合作救援與感染模式的完整玩法驗證待部署後人工測試）
 - [x] T308 實作 Origin allowlist、訊息速率限制、房間容量、伺服器輸入驗證；僅提供預設表情，無自由聊天。
 - [x] T309 實作成本保護：初始最多 3 個同時進行房間、每局最多 3 分鐘、閒置 60 秒清理；限制須在伺服器端執行（全域房間上限需協調器）。記錄計費請求、運算及儲存估算，不將估算視為硬性帳單計量。
-- [ ] T310 測試 2、4、8 人房間、延遲、斷線、非法輸入、隱藏資訊及額度錯誤；提供本機 Wrangler 測試方法。（部分完成：miniflare 本機整合測試 12 項通過、非法輸入/隱藏資訊已有自动化測試；多瀏覽器實機延遲/斷線測試待正式部署，見 docs/MANUAL_SETUP.md）
+- [ ] T310 測試 2、4、8 人房間、延遲、斷線、非法輸入、隱藏資訊及額度錯誤；提供本機 Wrangler 測試方法。（部分完成：miniflare 本機整合測試 12 項通過、非法輸入/隱藏資訊已有自動化測試；多瀏覽器實機延遲/斷線測試待正式部署，見 docs/MANUAL_SETUP.md）
 
 驗收：兩個獨立瀏覽器可用房間代碼完成一局；修改客戶端無法直接改分或穿牆；超額或服務失效時可返回本機模式。
 
@@ -119,7 +119,7 @@ TASKS.md
 - [x] 不使用付費素材、外部 AI API、簡訊驗證、自訂付費網域。（所有素材程序化生成、音效 WebAudio 合成）
 - [x] 達到額度或服務故障時停止相關雲端功能，提供清楚提示及本機遊玩入口。（cloud-failure.test.ts 驗證降級；Worker 超額回 503/429 且前端可回選單）
 - [x] 不依賴前端限流作為唯一保護；限制房間、連線、訊息與資料寫入。（伺服器端：建立限流、4KB 訊息上限、2–8 人、房間/局數上限、Firestore Rules 預設拒絕）
-- [ ] 官方限制查核（待人工：需实际開啟連結確認最新額度）：https://developers.cloudflare.com/durable-objects/platform/pricing/ 、https://developers.cloudflare.com/workers/platform/limits/ 、https://firebase.google.com/docs/firestore/quotas 、https://firebase.google.com/pricing 、https://docs.github.com/en/pages/getting-started-with-github-pages/github-pages-limits
+- [ ] 官方限制查核（待人工：需實際開啟連結確認最新額度）：https://developers.cloudflare.com/durable-objects/platform/pricing/ 、https://developers.cloudflare.com/workers/platform/limits/ 、https://firebase.google.com/docs/firestore/quotas 、https://firebase.google.com/pricing 、https://docs.github.com/en/pages/getting-started-with-github-pages/github-pages-limits
 
 ## 7. 完成定義與待確認事項
 

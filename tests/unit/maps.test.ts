@@ -10,7 +10,7 @@ describe('地圖', () => {
     }
   });
 
-  it('每張地圖四周都是牆（封閉场地）', () => {
+  it('每張地圖四周都是牆（封閉場地）', () => {
     for (const id of MAP_IDS) {
       const map = getMap(id);
       for (let x = 0; x < map.cols; x++) {
@@ -24,7 +24,7 @@ describe('地圖', () => {
     }
   });
 
-  it('出生点、逃生点都是地板且至少 2 个逃生点', () => {
+  it('出生點、逃生點都是地板且至少 2 個逃生點', () => {
     for (const id of MAP_IDS) {
       const map = getMap(id);
       for (const p of [...map.spawnThief, ...map.spawnPolice]) {

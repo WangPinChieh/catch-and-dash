@@ -1,15 +1,15 @@
 /**
- * Catch & Dash 多人房间协调器（Cloudflare Worker）。
- * - 房间建立/加入的 HTTP API（Origin allowlist、建立频率限制、全域房间上限）
- * - WebSocket 升级转发至对应 Room Durable Object
- * - Firebase ID token 验证（选用；未配置时允许本机匿名游玩）
+ * Catch & Dash 多人房間協調器（Cloudflare Worker）。
+ * - 房間建立/加入的 HTTP API（Origin allowlist、建立頻率限制、全域房間上限）
+ * - WebSocket 升級轉發至對應 Room Durable Object
+ * - Firebase ID token 驗证（选用；未配置時允許本機匿名游玩）
  */
 import { RoomDO, type Env } from './room.ts';
 import { verifyFirebaseToken } from './auth.ts';
 
 export { RoomDO };
 
-/** 全域房间登记：成本保护（同时进行的房间上限）。 */
+/** 全域房間登記：成本保护（同時進行的房間上限）。 */
 export class CoordinatorDO {
   private state: DurableObjectState;
 
@@ -42,7 +42,7 @@ export class CoordinatorDO {
   }
 }
 
-/** 建立频率限制（每 IP 每 10 分钟最多 5 次；Worker 实例内存，best-effort）。 */
+/** 建立頻率限制（每 IP 每 10 分鐘最多 5 次；Worker 實例内存，best-effort）。 */
 const createRates = new Map<string, number[]>();
 
 function rateLimitOk(ip: string): boolean {
@@ -149,7 +149,7 @@ export default {
       return new Response(res.body, { status: res.status, headers: { 'content-type': 'application/json', ...cors } });
     }
 
-    // WebSocket 升级：转发至对应房间 DO
+    // WebSocket 升級：轉發至對應房間 DO
     const wsMatch = url.pathname.match(/^\/ws\/([A-Z0-9]{4,8})$/i);
     if (wsMatch) {
       const code = (wsMatch[1] as string).toUpperCase();

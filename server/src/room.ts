@@ -1,5 +1,5 @@
 /**
- * Room Durable Object：每間私人房間一個实例（SQLite-backed）。
+ * Room Durable Object：每間私人房間一個實例（SQLite-backed）。
  * 伺服器權威模擬：客戶端只送操作，座標/分數/勝負由伺服器計算。
  * 快照依玩家視野過濾，隱藏角色座標絕不下傳。
  */
@@ -129,7 +129,7 @@ export class RoomDO {
       return json({ code: 'room_limit', message: '目前房間已額滿，請稍後再試' }, 503, cors);
     }
 
-    // 房间代碼由 Worker 传入（DO id 命名需要）；本機測試時可省略
+    // 房間代碼由 Worker 傳入（DO id 命名需要）；本機測試時可省略
     const bodyCode = (body as Record<string, unknown>)['code'];
     const code = typeof bodyCode === 'string' && /^[A-Z0-9]{6}$/.test(bodyCode) ? bodyCode : generateRoomCode();
     const playerId = crypto.randomUUID();
@@ -162,7 +162,7 @@ export class RoomDO {
     }
     const expires = this.state.storage.sql.exec<{ value: string }>(`SELECT value FROM meta WHERE key = 'expires'`).toArray();
     if (expires.length > 0 && Number(expires[0]?.value) < Date.now() / 1000) {
-      return json({ code: 'expired', message: '房間已过期' }, 410, cors);
+      return json({ code: 'expired', message: '房間已過期' }, 410, cors);
     }
     const status = this.state.storage.sql.exec<{ value: string }>(`SELECT value FROM meta WHERE key = 'status'`).toArray();
     if (status.length > 0 && status[0]?.value === 'playing') {
@@ -170,7 +170,7 @@ export class RoomDO {
     }
     const count = this.state.storage.sql.exec<{ n: number }>(`SELECT COUNT(*) AS n FROM players`).toArray();
     if ((count[0]?.n ?? 0) >= MAX_ROOM_PLAYERS) {
-      return json({ code: 'full', message: `房間已满（最多 ${MAX_ROOM_PLAYERS} 人）` }, 409, cors);
+      return json({ code: 'full', message: `房間已滿（最多 ${MAX_ROOM_PLAYERS} 人）` }, 409, cors);
     }
     const playerId = body.playerId && /^[0-9a-f-]{36}$/.test(body.playerId) ? body.playerId : crypto.randomUUID();
     const now = Date.now() / 1000;
@@ -257,17 +257,17 @@ export class RoomDO {
     const conn = this.connByWs(ws);
     if (!conn) return;
 
-    // 速率限制：每秒最多 60 则
+    // 速率限制：每秒最多 60 則
     const now = Date.now() / 1000;
     conn.msgTimes = conn.msgTimes.filter((t) => now - t < 1);
-    if (conn.msgTimes.length >= 60) return; // 静默丢弃
+    if (conn.msgTimes.length >= 60) return; // 靜默丟棄
     conn.msgTimes.push(now);
 
     let raw: unknown;
     try {
       raw = JSON.parse(message);
     } catch {
-      this.send(ws, { t: 'error', code: 'bad_json', message: 'JSON 格式错误' });
+      this.send(ws, { t: 'error', code: 'bad_json', message: 'JSON 格式錯誤' });
       return;
     }
     const msg = sanitizeClientMessage(raw);
@@ -281,7 +281,7 @@ export class RoomDO {
   private handleMessage(conn: Conn, msg: ClientMessage): void {
     switch (msg.t) {
       case 'join': {
-        // WS 已由 ticket 驗證身分；这里的 join 仅確認
+        // WS 已由 ticket 驗證身分；這裡的 join 僅確認
         this.send(conn.ws, { t: 'joined', v: 1, youId: conn.id, room: this.lobbyInfo() });
         break;
       }
@@ -308,7 +308,7 @@ export class RoomDO {
       }
       case 'input': {
         if (!this.sim || this.sim.status !== 'playing') return;
-        // 序號防重放：仅接受递增
+        // 序號防重放：僅接受遞增
         if (msg.seq <= conn.lastSeq) return;
         conn.lastSeq = msg.seq;
         conn.lastInputAt = Date.now() / 1000;
@@ -337,7 +337,7 @@ export class RoomDO {
     if (!conn) return;
     conn.disconnectedAt = Date.now() / 1000;
     this.broadcastLobby();
-    // 30 秒重连窗口由 alarm 檢查；逾時才移除
+    // 30 秒重連窗口由 alarm 檢查；逾時才移除
     this.state.storage.setAlarm((Date.now() / 1000 + RECONNECT_GRACE_SEC + 5) * 1000);
   }
 
@@ -351,7 +351,7 @@ export class RoomDO {
       if (conn.disconnectedAt !== null && now - conn.disconnectedAt > RECONNECT_GRACE_SEC) {
         this.removePlayer(id);
       } else if (conn.disconnectedAt === null && this.sim && now - conn.lastInputAt > IDLE_CLEANUP_SEC) {
-        // 对戰中閒置 60 秒：踢除（成本保護）
+        // 對戰中閒置 60 秒：踢除（成本保護）
         try { conn.ws.close(4001, 'idle'); } catch { /* ignore */ }
         this.removePlayer(id);
       }
@@ -362,7 +362,7 @@ export class RoomDO {
       await this.releaseRoom();
       return;
     }
-    // 房间过期检查
+    // 房間過期檢查
     const expires = this.state.storage.sql.exec<{ value: string }>(`SELECT value FROM meta WHERE key = 'expires'`).toArray();
     if (expires.length > 0 && Number(expires[0]?.value) < now) {
       if (this.sim) this.finishMatch('expired');
@@ -385,10 +385,10 @@ export class RoomDO {
     } catch { /* ignore */ }
   }
 
-  // ===== 比赛 =====
+  // ===== 比賽 =====
 
   private startMatch(mode: 'classic' | 'coop' | 'infection', mapId: string, players: { id: string; name: string }[]): void {
-    // 队伍分配：轮流分配，小偷最多 ceil(n/2)
+    // 隊伍分配：輪流分配，小偷最多 ceil(n/2)
     const actors: ActorConfig[] = players.map((p, i) => ({
       id: p.id,
       name: p.name,
@@ -494,7 +494,7 @@ export class RoomDO {
       }
     }
     this.state.storage.sql.exec(`UPDATE meta SET value = 'ended' WHERE key = 'status'`);
-    // 权威战绩写入（best-effort，不阻塞）
+    // 權威戰績寫入（best-effort，不阻塞）
     if (this.env.FIREBASE_SERVICE_ACCOUNT_JSON && this.env.FIREBASE_SERVICE_ACCOUNT_JSON.length > 0) {
       const players = sim.actors.map((a) => {
         const conn = this.conns.get(a.id);
@@ -532,7 +532,7 @@ export class RoomDO {
     if (!conn) return;
     this.conns.delete(playerId);
     this.sim?.clearInput(playerId);
-    // 房主离开：转移给在线玩家或解散
+    // 房主離開：轉移給在線玩家或解散
     if (this.isHost(playerId)) {
       const next = [...this.conns.values()].find((c) => c.disconnectedAt === null);
       if (next) {
@@ -543,7 +543,7 @@ export class RoomDO {
       }
     }
     if (this.sim && this.sim.status === 'playing' && !this.sim.getActor(playerId)) {
-      // 玩家已在模拟中移除
+      // 玩家已在模擬中移除
     }
     this.broadcastLobby();
     if ([...this.conns.values()].filter((c) => c.disconnectedAt === null).length === 0) {
@@ -592,7 +592,7 @@ export class RoomDO {
     try {
       ws.send(JSON.stringify(msg));
     } catch {
-      // 连线已断开，由 close 流程处理
+      // 連線已断開，由 close 流程處理
     }
   }
 }
