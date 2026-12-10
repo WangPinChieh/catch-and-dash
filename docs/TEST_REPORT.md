@@ -71,7 +71,8 @@
     兩專案各跑一次，驗證 `#touch-controls` 的 bounding rect 與 canvas 顯示框
     一致（誤差 ≤2px），避免 FIT 留白時搖桿／按鈕落在留白區；另驗證搖桿／按鈕
     尺寸隨 canvas 等比縮放（不超過設計尺寸 128/92px，手機直向 canvas 窄時
-    小於設計尺寸）。與第 16 項合計，CI 驗證 31 passed + 1 skipped（run 48510076102）。
+    小於設計尺寸）；另驗證動作按鈕貼著 canvas 右下角（右／下間隙 ≤12px）。
+    與第 16 項合計，CI 驗證 31 passed + 1 skipped（run 48510076102）。
 16. canvas 置中：FIT 留白上下左右對稱（**2026-12-10 新增，CI 驗證通過**）：
     兩專案各跑一次，驗證 canvas bounding rect 在視窗內左右留白對稱、上下
     留白對稱（誤差 ≤2px）。回歸第 17 項 bug（雙重居中使 canvas 向右下偏移）。

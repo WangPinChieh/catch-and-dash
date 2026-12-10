@@ -93,8 +93,12 @@ body {
 
 #tc-buttons {
   position: absolute;
-  right: calc(24px + env(safe-area-inset-right, 0px));
-  bottom: calc(24px + env(safe-area-inset-bottom, 0px));
+  /* 貼著 canvas 角落：overlay 已是 canvas 顯示框，橫向 canvas 本身就比 viewport
+     窄（留白遠大於 safe-area），再加 env(safe-area-inset-right) 是重複計算，
+     會把按鈕向內多推 44px；直向 canvas 底離 viewport 底約 292px，
+     safe-area-inset-bottom 同樣多餘。拿掉後按鈕貼角，不再擋住地圖中央。 */
+  right: 8px;
+  bottom: 8px;
   display: flex;
   gap: 16px;
   pointer-events: auto;

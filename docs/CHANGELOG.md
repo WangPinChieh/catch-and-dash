@@ -57,6 +57,11 @@
   128/92px 在手機小畫面（直向 canvas 僅約 287px 高）蓋住大半地圖 → 控件尺寸
   隨 canvas 等比縮放（`--tc-scale = min(1, canvas 寬 / 960)`，保底搖桿 72px、
   按鈕 56px）；補「canvas 置中」E2E 回歸測試（2026-12-10，玩家實測回報）
+- 動作按鈕仍擋住地圖：`#tc-buttons` 的 `right/bottom` 各加了 24px＋
+  `env(safe-area-inset-*)`，橫向 safe-area-inset-right 又多推 44px，按鈕離
+  canvas 右下角約 68px，蓋住地圖中央 → 拿掉 safe-area 偏移、改貼角 8px
+  （canvas 本身已在 safe-area 內，橫向留白遠大於 safe-area）；對齊測試加驗
+  按鈕貼角（2026-12-10，玩家實測回報）
 - 被感染玩家缺少持續提示：感染 toast 淡出後看不到自己已轉警察 →
   HUD 新增持續性角色狀態列（感染/合作模式，結算時清除），並補 E2E
   驗證被捕→感染→HUD 轉警察且持續顯示（2026-12-10）

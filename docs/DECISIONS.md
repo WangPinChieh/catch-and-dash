@@ -107,3 +107,11 @@ HUD 攝影機連動重構。
 **理由**：固定 px 尺寸以桌面比例設計；手機 canvas 小（直向僅約 287px 高），
 128px 搖桿占一半高度、92px 按鈕占三分之一，蓋住大半地圖。等比縮放後直向搖桿
 72px、按鈕 56px，地圖可視範圍明顯增加，同時仍大於 44px 最小觸控目標。
+
+## D020：動作按鈕貼著 canvas 右下角，不加 safe-area 偏移
+**決策**：`#tc-buttons` 的 `right/bottom` 改為固定 8px，拿掉
+`env(safe-area-inset-right/bottom)`。
+**理由**：overlay 已是 canvas 顯示框；橫向 canvas 左右留白（約 130px）遠大於
+safe-area（約 44px），canvas 本身已在 safe-area 內，再加 env() 是重複計算，
+會把按鈕向內多推 44px；直向 canvas 底離 viewport 底約 292px，bottom 的
+safe-area 同樣多餘。貼角後按鈕不再蓋住地圖中央，仍完整可見、可點擊。

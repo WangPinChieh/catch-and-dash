@@ -159,6 +159,16 @@ test.describe('Catch & Dash E2E', () => {
     expect(Math.abs(boxes.o.y - boxes.c.y)).toBeLessThanOrEqual(2);
     expect(Math.abs(boxes.o.w - boxes.c.w)).toBeLessThanOrEqual(2);
     expect(Math.abs(boxes.o.h - boxes.c.h)).toBeLessThanOrEqual(2);
+    // 動作按鈕貼著 canvas 右下角（不加 safe-area 偏移、不擋地圖中央）
+    const corner = await page.evaluate(() => {
+      const btns = document.querySelector('#tc-buttons') as HTMLElement;
+      const overlay = document.querySelector('#touch-controls') as HTMLElement;
+      const b = btns.getBoundingClientRect();
+      const o = overlay.getBoundingClientRect();
+      return { rightGap: o.right - b.right, bottomGap: o.bottom - b.bottom };
+    });
+    expect(corner.rightGap).toBeLessThanOrEqual(12);
+    expect(corner.bottomGap).toBeLessThanOrEqual(12);
     // 觸控控件隨 canvas 等比縮放：手機直向 canvas 窄，搖桿/按鈕須縮小、不蓋住地圖
     const sizes = await page.evaluate(() => {
       const joy = document.querySelector('#tc-joystick') as HTMLElement;
