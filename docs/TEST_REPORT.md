@@ -15,7 +15,7 @@
 | 伺服器整合（miniflare） | Vitest + Miniflare 3 | 12 | ✅ 全通過 |
 | 建置驗證（production-build） | Vitest | 4 | ✅ 全通過 |
 | **合計** | | **89 tests / 12 files** | ✅ |
-| E2E（desktop + mobile） | Playwright | 25（desktop 13 + mobile 12；感染 HUD 項僅桌面執行、行動版略過） | ✅ 全通過 |
+| E2E（desktop + mobile） | Playwright | 27（desktop 14 + mobile 13；感染 HUD 項僅桌面執行、行動版略過） | ✅ 全通過 |
 
 ## 單元測試覆蓋明細
 
@@ -61,9 +61,12 @@
     開離線感染模式局，驗證 HUD 先顯示「🦊 你是小偷」；本地小偷實際走向警察
     出生點被逮捕、感染轉警察後，HUD 轉為「👮 你現在是警察！」，且在 toast
     淡出 2.5 秒後仍持續顯示。行動版因觸控控件 DOM 疊在 canvas 上可能影響
-    點擊而不執行此項（故 mobile 為 12 項、總計 25 passed + 1 skipped）。
+    點擊而不執行此項（故 mobile 為 13 項、總計 27 passed + 1 skipped）。
 13. 第二局逃生點仍會重建（場景實例重用回歸）：第一局解鎖逃生點後再進
     第二局，驗證 `escapeView` 重建、`escapeUnlocked` 歸零
+14. 觸控浮動搖桿：左側任意位置按下生成搖桿、拖曳跟隨、放開歸位
+    （桌面專案以 addInitScript 模擬觸控裝置後兩專案各跑一次；Pixel 5 模擬
+    另驗證直屏提示顯示、搖桿區 55% 寬、按鈕 92px）
 
 ## 測試過程中發現並修復的真實 bug
 
@@ -110,5 +113,5 @@ npm run lint && npm run typecheck     # 靜態檢查
 npm run test                          # 89 unit/整合測試
 npm run build                         #  production build
 npx playwright install chromium       # 首次
-npm run test:e2e                      # 25 E2E（+1 desktop-only 項在 mobile 略過）
+npm run test:e2e                      # 27 E2E（+1 desktop-only 項在 mobile 略過）
 ```

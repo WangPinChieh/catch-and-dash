@@ -16,10 +16,10 @@
 - `npx tsc --noEmit`（前端 + server）✅
 - `npx eslint .` ✅ 0 errors
 - `npx vitest run` ✅ 89 tests / 12 files（2026-12-10；感染 HUD 修復後重跑無破壞）
-- `npx playwright test` ✅ 25 tests（desktop 13 + mobile 12；感染 HUD 項僅桌面執行，
-  mobile 略過 1 項）。修復 goTo/BootScene 競態後曾 retries=0 連續 10 次通過
-  23 passed；再新增第二局逃生點回歸項後 retries=0 連續 3 次全量通過
-  25 passed + 1 skipped（2026-12-10）
+- `npx playwright test` ✅ 27 tests（desktop 14 + mobile 13；感染 HUD 項僅桌面執行，
+  mobile 略過 1 項）。修復 goTo/BootScene 競態後曾 retries=0 連續 10 次通過；
+  再新增第二局逃生點與觸控浮動搖桿回歸項後，retries=0 連續 2 次全量通過
+  27 passed + 1 skipped（2026-12-10）
 - `npm run build` ✅（gzip ~360KB；拆分評估見下方評估記錄）
 
 ## 成本估算（設計值，非實測帳單）
@@ -52,6 +52,9 @@
 - ~~地圖／難度按鈕點了沒反應~~（2026-12-10 修復，玩家實測回報）：
   `CharacterScene` 點擊後未寫存檔就 restart，`init()` 從存檔還原舊值導致
   選擇被蓋回 → 改為先 persistSave 再 restart，並補 E2E 回歸測試。
+- ~~手機操作不適~~（2026-12-10 調整，玩家主要於手機遊玩）：固定角落搖桿
+  改為浮動搖桿（左側 55% 任意位置按下即在該點生成）、按鈕加大至 92px、
+  支援 safe-area（瀏海/底部指示條）、直向持機顯示轉橫屏提示。
 - ~~第二局起逃生點不出現~~（2026-12-10 修復，玩家實測回報）：Phaser 場景
   實例重用（回選單再開局不重建實例），`GameScene.create()` 漏重設逃生點欄位，
   `escapeSprite` 留著上一局失效參照 → 逃生點不重建、解鎖狀態不歸零；

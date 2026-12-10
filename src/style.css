@@ -40,20 +40,38 @@ body {
   z-index: 10;
 }
 
+/* 浮動搖桿觸控區：左側 55% 任意位置按下即生成搖桿；
+   右側保留給暫停按鈕與動作按鈕，不干預 canvas 點擊 */
+#tc-stick-zone {
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 55%;
+  pointer-events: auto;
+  touch-action: none;
+}
+
 #tc-joystick {
   position: absolute;
   left: 24px;
-  bottom: 24px;
+  bottom: calc(24px + env(safe-area-inset-bottom, 0px));
   width: 128px;
   height: 128px;
   border-radius: 50%;
   background: rgba(29, 53, 87, 0.35);
   border: 3px solid rgba(255, 255, 255, 0.6);
-  pointer-events: auto;
+  opacity: 0.45; /* 常駐僅為位置提示；拖曳時變實 */
+  transition: opacity 0.12s;
+  pointer-events: none;
   touch-action: none;
   display: flex;
   align-items: center;
   justify-content: center;
+}
+
+#tc-joystick.active {
+  opacity: 0.95;
 }
 
 #tc-knob {
@@ -67,16 +85,16 @@ body {
 
 #tc-buttons {
   position: absolute;
-  right: 24px;
-  bottom: 24px;
+  right: calc(24px + env(safe-area-inset-right, 0px));
+  bottom: calc(24px + env(safe-area-inset-bottom, 0px));
   display: flex;
   gap: 16px;
   pointer-events: auto;
 }
 
 #tc-buttons button {
-  width: 84px;
-  height: 84px;
+  width: 92px;
+  height: 92px;
   border-radius: 50%;
   border: 3px solid rgba(255, 255, 255, 0.7);
   font-size: 20px;
@@ -96,6 +114,29 @@ body {
 
 #tc-buttons button:active {
   transform: scale(0.92);
+}
+
+/* 直屏提示：觸控裝置直向持機時建議轉橫屏（遊戲為 960:640 橫向） */
+#rotate-hint {
+  display: none;
+}
+
+@media (orientation: portrait) and (pointer: coarse) {
+  #rotate-hint {
+    display: block;
+    position: fixed;
+    top: calc(10px + env(safe-area-inset-top, 0px));
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 30;
+    background: rgba(29, 53, 87, 0.88);
+    color: #fff;
+    padding: 8px 18px;
+    border-radius: 999px;
+    font-size: 14px;
+    pointer-events: none;
+    white-space: nowrap;
+  }
 }
 
 /* ---- 線上加入房間 ---- */

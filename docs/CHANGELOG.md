@@ -19,10 +19,13 @@
   伺服器權威模擬、視野過濾快照、一次性票證、Origin allowlist、
   建立限流、全域房間上限（CoordinatorDO）、閒置清理、30s 重連寬限
 - Firebase 前端（選用）：匿名登入、隨機中文暱稱、雲端存檔/戰績（全部可降級）
-- 測試：89 unit/整合測試（含 miniflare 伺服器整合）+ 25 Playwright E2E
+- 測試：89 unit/整合測試（含 miniflare 伺服器整合）+ 27 Playwright E2E
 - 文件：README、ARCHITECTURE、GAME_DESIGN、DEPLOYMENT、MANUAL_SETUP、
   TEST_REPORT、DECISIONS、PROGRESS、AGENTS、CHANGELOG
 - CI：GitHub Actions（lint/typecheck/test/build）+ GitHub Pages 部署 workflow
+- 手機操作最佳化：浮動虛擬搖桿（左側 55% 任意位置按下即在該點生成，
+  左下角常駐半透明搖桿僅為提示）、動作按鈕加大至 92px、safe-area
+  安全區支援（瀏海屏/底部指示條）、直向持機顯示「建議轉橫屏」提示
 
 ### Fixed（開發過程發現）
 - 感染模式輸入/AI 衝突：人類小偷被感染轉警察後輸入與 AI 同時作用 →

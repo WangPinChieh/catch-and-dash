@@ -1,6 +1,10 @@
 /**
- * 手機觸控操作：虛擬搖桿 + 兩個大按鈕（衝刺、道具）。
+ * 手機觸控操作：浮動虛擬搖桿 + 兩個大按鈕（衝刺、道具）。
  * 以 DOM overlay 實作，可靠且易於無障礙操作。
+ *
+ * 搖桿為浮動式：在畫面左側 55% 任意位置按下就在該點生成搖桿，
+ * 跟隨手指拖曳；左下角常駐半透明搖桿僅為位置提示。
+ * 右側按鈕為獨立元素，多點觸控互不干擾（邊走邊按衝刺）。
  */
 
 export interface TouchState {
@@ -23,6 +27,7 @@ export function showTouchControls(): void {
   container = document.createElement('div');
   container.id = 'touch-controls';
   container.innerHTML = `
+    <div id="tc-stick-zone" aria-hidden="true"></div>
     <div id="tc-joystick"><div id="tc-knob"></div></div>
     <div id="tc-buttons">
       <button id="tc-dash" aria-label="衝刺">衝刺</button>
@@ -31,6 +36,7 @@ export function showTouchControls(): void {
   `;
   document.body.appendChild(container);
 
+  const zone = container.querySelector('#tc-stick-zone') as HTMLDivElement;
   const joystick = container.querySelector('#tc-joystick') as HTMLDivElement;
   const knob = container.querySelector('#tc-knob') as HTMLDivElement;
   const radius = 48;
@@ -42,15 +48,37 @@ export function showTouchControls(): void {
     knob.style.transform = `translate(${dx}px, ${dy}px)`;
   };
 
-  joystick.addEventListener('pointerdown', (e) => {
+  /** 搖桿底座移到手指按下的位置（浮動式）。 */
+  const placeJoystick = (x: number, y: number) => {
+    joystick.style.left = `${x - 64}px`;
+    joystick.style.top = `${y - 64}px`;
+    joystick.style.bottom = 'auto';
+    joystick.classList.add('active');
+  };
+
+  const resetJoystick = () => {
+    joystick.classList.remove('active');
+    joystick.style.left = '';
+    joystick.style.top = '';
+    joystick.style.bottom = '';
+    setKnob(0, 0);
+  };
+
+  zone.addEventListener('pointerdown', (e) => {
+    if (activePointer !== null) return; // already steering
     activePointer = e.pointerId;
-    const rect = joystick.getBoundingClientRect();
-    cx = rect.left + rect.width / 2;
-    cy = rect.top + rect.height / 2;
-    joystick.setPointerCapture(e.pointerId);
+    cx = e.clientX;
+    cy = e.clientY;
+    try {
+      zone.setPointerCapture(e.pointerId);
+    } catch {
+      // 合成事件（測試）或舊瀏覽器可能不支援捕獲，不影響功能
+    }
+    placeJoystick(cx, cy);
     e.preventDefault();
   });
-  joystick.addEventListener('pointermove', (e) => {
+
+  zone.addEventListener('pointermove', (e) => {
     if (e.pointerId !== activePointer) return;
     let dx = e.clientX - cx;
     let dy = e.clientY - cy;
@@ -70,15 +98,16 @@ export function showTouchControls(): void {
     }
     e.preventDefault();
   });
+
   const endPointer = (e: PointerEvent) => {
     if (e.pointerId !== activePointer) return;
     activePointer = null;
     touchState.mx = 0;
     touchState.my = 0;
-    setKnob(0, 0);
+    resetJoystick();
   };
-  joystick.addEventListener('pointerup', endPointer);
-  joystick.addEventListener('pointercancel', endPointer);
+  zone.addEventListener('pointerup', endPointer);
+  zone.addEventListener('pointercancel', endPointer);
 
   const dashBtn = container.querySelector('#tc-dash') as HTMLButtonElement;
   const itemBtn = container.querySelector('#tc-item') as HTMLButtonElement;

@@ -34,6 +34,17 @@ async function loadGame(page: Page): Promise<void> {
   (page as Page & { _errors?: string[] })._errors = errors;
 }
 
+/**
+ * 點擊 canvas 取焦點（頭瀏覽器首次按鍵可能被吞）。
+ * 選右上角空白處：避開左側浮動搖桿觸控區與右上暫停按鈕熱區，
+ * 行動裝置（有觸控控件）與桌面都能點到。
+ */
+async function clickCanvasForFocus(page: Page): Promise<void> {
+  const box = await page.locator('canvas').boundingBox();
+  expect(box).not.toBeNull();
+  await page.mouse.click(box!.x + box!.width - 6, box!.y + 6);
+}
+
 test.describe('Catch & Dash E2E', () => {
   test('載入：canvas 可見且停在主選單', async ({ page }) => {
     await loadGame(page);
@@ -65,7 +76,7 @@ test.describe('Catch & Dash E2E', () => {
     await page.waitForFunction(() => (window.__catchDash?.gameState()?.countdown ?? 1) <= 0, undefined, { timeout: 15_000 });
     // 先點擊 canvas 空白處取得焦點（頭瀏覽器首次按鍵可能被吞），
     // 再送按鍵；若角色沒有移動放開重按，確保 retries=0 下穩定通過
-    await page.locator('canvas').click({ position: { x: 10, y: 10 } });
+    await clickCanvasForFocus(page);
     const startPos = await page.evaluate(() => window.__catchDash?.gameState());
     expect(startPos?.x).not.toBeNull();
     let moved = false;
@@ -82,6 +93,43 @@ test.describe('Catch & Dash E2E', () => {
     expect(moved).toBe(true);
   });
 
+  test('觸控浮動搖桿：左側任意位置按下生成、跟隨手指、放開歸位', async ({ page }) => {
+    // 讓桌面專案也模擬觸控裝置，確保觸控控件被建立（行動專案原生支援）
+    await page.addInitScript(() => {
+      Object.defineProperty(navigator, 'maxTouchPoints', { get: () => 5 });
+    });
+    await loadGame(page);
+    await page.evaluate(() =>
+      window.__catchDash?.goTo('game', { mode: 'thief', mapId: 'amusement', difficulty: 'easy' }),
+    );
+    await page.waitForSelector('#tc-stick-zone', { timeout: 30_000 });
+    const result = await page.evaluate(() => {
+      const zone = document.querySelector('#tc-stick-zone') as HTMLElement;
+      const joystick = document.querySelector('#tc-joystick') as HTMLElement;
+      const knob = document.querySelector('#tc-knob') as HTMLElement;
+      const rect = zone.getBoundingClientRect();
+      const x = Math.round(rect.width * 0.5);
+      const y = Math.round(rect.height * 0.6);
+      const base = { bubbles: true, cancelable: true, pointerId: 7, isPrimary: true, pointerType: 'touch' as const };
+      // 在觸控區中間按下 → 搖桿應在該點生成
+      zone.dispatchEvent(new PointerEvent('pointerdown', { ...base, clientX: x, clientY: y }));
+      const spawnedAtTouch =
+        joystick.classList.contains('active') &&
+        Math.abs(parseFloat(joystick.style.left) - (x - 64)) < 2 &&
+        Math.abs(parseFloat(joystick.style.top) - (y - 64)) < 2;
+      // 拖曳 → 搖桿跟隨
+      zone.dispatchEvent(new PointerEvent('pointermove', { ...base, clientX: x + 40, clientY: y }));
+      const knobMoved = knob.style.transform !== '' && !knob.style.transform.includes('translate(0px, 0px)');
+      // 放開 → 歸位
+      zone.dispatchEvent(new PointerEvent('pointerup', { ...base, clientX: x + 40, clientY: y }));
+      const reset = !joystick.classList.contains('active') && knob.style.transform.includes('translate(0px, 0px)');
+      return { spawnedAtTouch, knobMoved, reset };
+    });
+    expect(result.spawnedAtTouch).toBe(true);
+    expect(result.knobMoved).toBe(true);
+    expect(result.reset).toBe(true);
+  });
+
   test('ESC 暫停與繼續', async ({ page }) => {
     await loadGame(page);
     await page.evaluate(() => window.__catchDash?.goTo('game', { mode: 'survival' }));
@@ -89,7 +137,7 @@ test.describe('Catch & Dash E2E', () => {
     // 倒數結束前無法暫停（設計如此）
     await page.waitForFunction(() => (window.__catchDash?.gameState()?.countdown ?? 1) <= 0, undefined, { timeout: 15_000 });
     // 確保 canvas 獲得焦點；若首次按鍵被吞（頭瀏覽器焦點時序），再按一次
-    await page.locator('canvas').click({ position: { x: 10, y: 10 } });
+    await clickCanvasForFocus(page);
     const pressUntil = async (want: boolean) => {
       for (let i = 0; i < 5; i++) {
         await page.keyboard.press('Escape');
@@ -258,7 +306,7 @@ test.describe('Catch & Dash E2E', () => {
     );
     await page.waitForFunction(() => window.__catchDash?.gameState()?.countdown !== undefined, undefined, { timeout: 30_000 });
     await page.waitForFunction(() => (window.__catchDash?.gameState()?.countdown ?? 1) <= 0, undefined, { timeout: 15_000 });
-    await page.locator('canvas').click({ position: { x: 10, y: 400 } });
+    await clickCanvasForFocus(page);
     // 感染模式下本地玩家初始為小偷：HUD 應顯示持續性角色提示
     await expect
       .poll(() => page.evaluate(() => window.__catchDash?.gameState()?.role), { timeout: 5_000 })
