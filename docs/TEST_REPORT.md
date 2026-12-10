@@ -15,7 +15,7 @@
 | 伺服器整合（miniflare） | Vitest + Miniflare 3 | 12 | ✅ 全通過 |
 | 建置驗證（production-build） | Vitest | 4 | ✅ 全通過 |
 | **合計** | | **89 tests / 12 files** | ✅ |
-| E2E（desktop + mobile） | Playwright | 21（desktop 11 + mobile 10；感染 HUD 項僅桌面執行、行動版略過） | ✅ 全通過 |
+| E2E（desktop + mobile） | Playwright | 23（desktop 12 + mobile 11；感染 HUD 項僅桌面執行、行動版略過） | ✅ 全通過 |
 
 ## 單元測試覆蓋明細
 
@@ -56,11 +56,12 @@
 8. localStorage 存檔可解析
 9. 逃生點解鎖：收集 5 顆星星後逃生點點亮（`escapeUnlocked`）
 10. 右上角暫停按鈕可點擊（驗證 UI 相機定位/熱區正確，不受世界縮放影響）
-11. 感染模式 HUD 持續顯示本地角色狀態（**僅 desktop 專案執行**）：以除錯 hook
+11. 角色選擇場景：地圖／難度按鈕點擊後選擇生效並寫入存檔（回歸「點了沒反應」，desktop + mobile 各跑一次）
+12. 感染模式 HUD 持續顯示本地角色狀態（**僅 desktop 專案執行**）：以除錯 hook
     開離線感染模式局，驗證 HUD 先顯示「🦊 你是小偷」；本地小偷實際走向警察
     出生點被逮捕、感染轉警察後，HUD 轉為「👮 你現在是警察！」，且在 toast
     淡出 2.5 秒後仍持續顯示。行動版因觸控控件 DOM 疊在 canvas 上可能影響
-    點擊而不執行此項（故 mobile 為 10 項、總計 21 passed + 1 skipped）。
+    點擊而不執行此項（故 mobile 為 11 項、總計 23 passed + 1 skipped）。
 
 ## 測試過程中發現並修復的真實 bug
 
@@ -75,7 +76,14 @@
 9. **感染模式輸入/AI 衝突 bug**（2026-12-10）：人類小偷被感染轉警察後，人類輸入與 AI 移動同時作用導致移動異常 → `step()` 改為有 AI 即跳過人類輸入，感染時清除殘留輸入/狀態；新增單元測試驗證。
 10. **感染 toast 文字錯誤 bug**（2026-12-10）：被感染（轉警察）時顯示「你加入小偷的一方了」→ 修正為加入警察一方；非本地玩家顯示「有人被感染了」。
 11. **E2E 首次按鍵被吞**（2026-12-10）：headless 首次按鍵偶爾被吞只靠重試收斂 → 移動測試改為等場景可操作、先點 canvas 取焦點、無移動重按；retries=0 連續 3 次通過。
-12. **被感染玩家缺少持續提示**（2026-12-10）：感染 toast 淡出後，被感染轉警察的玩家在 HUD 上看不到自己目前身分 → HUD 新增持續性角色狀態列（感染/合作模式顯示現在隊伍與狀態，結算時清除），並新增 E2E 驗證（見上方明細第 11 項）。
+12. **被感染玩家缺少持續提示**（2026-12-10）：感染 toast 淡出後，被感染轉警察的玩家在 HUD 上看不到自己目前身分 → HUD 新增持續性角色狀態列（感染/合作模式顯示現在隊伍與狀態，結算時清除），並新增 E2E 驗證（見上方明細第 12 項）。
+13. **E2E 間歇性偽失敗**（2026-12-10）：`loadGame()` 只等 `__catchDash` hook 就緒，
+    但 `goTo()` 可能早於 `BootScene.create()`（含紋理生成）執行，隨后被其中的
+    `scene.start('menu')` 覆蓋目標場景；高負載時浮現、任何測試都可能中 →
+    `loadGame()` 加等 `sceneKey() === 'menu'`；另將場景切換等待 10s→30s、
+    感染巡遊改 90 秒時間預算循環（該項 test 上限 180s）。此後 `--retries=0`
+    連續 10 次全量通過（23 passed + 1 skipped）。
+14. **地圖／難度按鈕點了沒反應 bug**（2026-12-10，玩家實測回報）：`CharacterScene` 按鈕點擊後只改記憶體變數就 `scene.restart()`，但 restart 會重跑 `init()` 從存檔還原舊值，且點擊時未寫入存檔 → 選擇永遠被還原、看起來像沒反應（角色按鈕因先 persistSave 而正常）。修正：地圖／難度點擊先寫存檔再 restart；新增 E2E 回歸測試（見上方明細第 11 項）。
 
 ## 未執行（需人工/正式環境，見 MANUAL_SETUP.md）
 
@@ -93,5 +101,5 @@ npm run lint && npm run typecheck     # 靜態檢查
 npm run test                          # 89 unit/整合測試
 npm run build                         #  production build
 npx playwright install chromium       # 首次
-npm run test:e2e                      # 21 E2E（+1 desktop-only 項在 mobile 略過）
+npm run test:e2e                      # 23 E2E（+1 desktop-only 項在 mobile 略過）
 ```

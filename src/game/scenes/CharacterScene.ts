@@ -36,7 +36,7 @@ export class CharacterScene extends Phaser.Scene {
 
     makeTitle(this, width / 2, 46, this.mode === 'single' ? '🎭 選擇角色' : '👥 本機雙人對戰', 34);
 
-    // 角色选择
+    // 角色選擇
     makeText(this, width / 2, 92, '選一個你喜歡的角色：', 18, '#1d3557');
     const cx = width / 2;
     const startX = cx - 105;
@@ -80,6 +80,11 @@ export class CharacterScene extends Phaser.Scene {
         onClick: () => {
           this.difficulty = d.id;
           sound.play('click');
+          // 先寫入存檔再 restart：restart 會重跑 init() 從存檔還原設定，
+          // 不持久化的話選擇會被還原、看起來像「點了沒反應」
+          const s = loadSave();
+          s.settings.difficulty = d.id;
+          persistSave(s);
           this.scene.restart({ mode: this.mode });
         },
       });
@@ -103,12 +108,16 @@ export class CharacterScene extends Phaser.Scene {
         onClick: () => {
           this.mapId = id;
           sound.play('click');
+          // 同上：先持久化再 restart，否則 init() 會從存檔還舊地圖
+          const s = loadSave();
+          s.settings.mapId = id;
+          persistSave(s);
           this.scene.restart({ mode: this.mode });
         },
       });
     });
 
-    // 生存模式按钮（僅單人）
+    // 生存模式按鈕（僅單人）
     if (this.mode === 'single') {
       makeButton({
         scene: this,
