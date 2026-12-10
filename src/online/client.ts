@@ -106,6 +106,15 @@ export class OnlineClient {
 
   private connect(): void {
     if (this.disposed || !this.wsBase) return;
+    // 換房間／重連時先關掉舊連線，否則舊 WS 殘留、伺服器留著幽靈玩家。
+    // 舊 socket 的 onclose 稍後才觸發，屆時 this.ws 已換新，會被下方
+    // guard 忽略，不會誤清新連線。
+    try {
+      this.ws?.close();
+    } catch {
+      /* ignore */
+    }
+    this.ws = null;
     this.setStatus(this.reconnectAttempts > 0 ? 'reconnecting' : 'connecting');
     const url = `${this.wsBase.replace(/^http/, 'ws')}/ws/${this.code}?ticket=${encodeURIComponent(this.ticket)}`;
     let ws: WebSocket;
@@ -128,6 +137,9 @@ export class OnlineClient {
     ws.onmessage = (ev) => this.handleMessage(ev.data as string);
     ws.onclose = () => {
       if (this.disposed) return;
+      // 只處理「目前這條」連線的關閉：舊 socket 被取代後才觸發 onclose 時，
+      // this.ws 已是新連線，不可誤清、不可誤觸重連。
+      if (this.ws !== ws) return;
       this.ws = null;
       if (this.lastDisconnectAt === 0) this.lastDisconnectAt = Date.now();
       this.scheduleReconnect();

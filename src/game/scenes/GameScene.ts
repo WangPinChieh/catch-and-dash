@@ -156,7 +156,9 @@ export class GameScene extends Phaser.Scene {
     if (isTouchDevice()) showTouchControls();
     this.events.once('shutdown', () => hideTouchControls());
 
-    this.countdown = 3.2;
+    // 線上模式：伺服器在房主按開始時已開局，不需客戶端倒數；倒數 3.2 秒期間
+    // update() 會直接 return、不送輸入，玩家會原地罰站 3 秒。
+    this.countdown = this.online ? 0 : 3.2;
   }
 
   /** 世界物件：只由主相機渲染（UI 相機忽略它）。 */
@@ -665,6 +667,10 @@ export class GameScene extends Phaser.Scene {
       this.hudRole.setText(
         escaped ? '🎉 你已逃脫！' : inJail ? '🔒 你在監牢中，等隊友來救援' : '🤝 你是小偷',
       );
+    } else if (this.mode === 'classic' && team) {
+      // 線上經典模式：隊伍由伺服器分配、只從快照得知，顯示出來玩家才知道
+      // 自己是哪一隊（單人模式的 mode 是 thief/police 本身，不走這裡）。
+      this.hudRole.setText(team === 'police' ? '👮 你是警察' : '🦊 你是小偷');
     } else {
       this.hudRole.setText('');
     }
@@ -897,22 +903,27 @@ export class GameScene extends Phaser.Scene {
 
     sound.play(team === 'draw' ? 'lose' : 'win');
 
+    // 線上模式沒有「再玩一次」：restart() 會用同一份線上資料重進場景，但伺服器
+    // 的對戰已結束、不再送快照，只會看到靜止的空地圖。要再玩需回大廳重開房間
+    // （線上重賽流程待辦，見 DECISIONS D023）。
+    if (!this.online) {
+      container.add(
+        makeButton({
+          scene: this,
+          x: w / 2,
+          y: h / 2 + 20,
+          label: '🔄 再玩一次',
+          color: 0x2a9d8f,
+          width: 260,
+          onClick: () => this.scene.restart(),
+        }),
+      );
+    }
     container.add(
       makeButton({
         scene: this,
         x: w / 2,
-        y: h / 2 + 20,
-        label: '🔄 再玩一次',
-        color: 0x2a9d8f,
-        width: 260,
-        onClick: () => this.scene.restart(),
-      }),
-    );
-    container.add(
-      makeButton({
-        scene: this,
-        x: w / 2,
-        y: h / 2 + 84,
+        y: h / 2 + (this.online ? 20 : 84),
         label: '🏠 回主選單',
         color: 0x6c757d,
         width: 260,
@@ -925,6 +936,9 @@ export class GameScene extends Phaser.Scene {
 
   private exitToMenu(): void {
     hideTouchControls();
+    // 線上模式：離場即離開房間，伺服器才會把玩家移出名單（否則房間裡留著
+    // 一個斷線玩家，房主轉移與房間釋放都要等 30 秒重連寬限）。
+    if (this.online) this.client?.leave();
     this.client?.setCallbacks({});
     this.scene.start('menu');
   }

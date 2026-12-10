@@ -180,6 +180,13 @@ export class OnlineScene extends Phaser.Scene {
 
   private onLobby(lobby: LobbyInfo): void {
     this.code = lobby.code;
+    if (lobby.status === 'playing') {
+      // 對戰已開始：進遊戲場景（線上模式）。伺服器開始後廣播 status 'playing'；
+      // 之前這裡沒有接，手機一直停在大廳、房主再按開始只會拿到「只有房主可以
+      // 開始」（伺服器已開始對戰，見 DECISIONS D023）。
+      this.scene.start('game', { mode: lobby.mode, mapId: lobby.mapId, online: true });
+      return;
+    }
     // 已進房間，加入列不再需要：隱藏，避免蓋住玩家名單（名單置中於 y 290，
     // 與加入列重疊，見 DECISIONS D022）。
     document.getElementById('online-join')?.style.setProperty('display', 'none');
@@ -216,7 +223,12 @@ export class OnlineScene extends Phaser.Scene {
       onClick: () => {
         const idx = (MAP_IDS.indexOf(this.selectedMap) + 1) % MAP_IDS.length;
         this.selectedMap = MAP_IDS[idx] as string;
-        this.client.start('classic', this.selectedMap);
+        // 只切換本地選擇（按開始遊戲時才送出）；不可直接開始對戰——之前這裡
+        // 誤呼叫 client.start()，按換地圖會直接開局（見 DECISIONS D023）。
+        // 名單的地圖欄位是伺服器端狀態，要全員同步需另加 'map' 訊息（待辦），
+        // 目前按鈕文字即為已選地圖的回饋。
+        const label = this.hostSwitch?.getAt(1) as Phaser.GameObjects.Text | undefined;
+        label?.setText(`🗺️ 換地圖：${MAPS[this.selectedMap as keyof typeof MAPS]?.name ?? this.selectedMap}`);
         sound.play('click');
       },
     });

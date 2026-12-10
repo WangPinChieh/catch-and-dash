@@ -290,7 +290,14 @@ export class RoomDO {
         break;
       }
       case 'start': {
-        if (this.sim || !this.isHost(conn.id)) {
+        if (this.sim) {
+          // 對戰已開始：與「非房主」分開回報。之前兩種情況共用 not_host，
+          // 房主第一次按開始已開局（客戶端卻因缺少 playing 轉場而停在大廳），
+          // 再按一次會拿到誤導的「只有房主可以開始」（見 DECISIONS D023）。
+          this.send(conn.ws, { t: 'error', code: 'already_started', message: '對戰已開始' });
+          return;
+        }
+        if (!this.isHost(conn.id)) {
           this.send(conn.ws, { t: 'error', code: 'not_host', message: '只有房主可以開始' });
           return;
         }
