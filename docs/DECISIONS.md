@@ -174,6 +174,21 @@ shrink-to-fit 壓到半個 viewport 寬，按鈕被擠成直排；`top: 38%` 是
   分支（👮 你是警察／🦊 你是小偷），隊伍只從快照得知，不顯示玩家無法分辨
   自己是哪一隊。
 
+## D026：對戰中斷線重連（重連請求補暱稱、伺服器放行房內玩家重連）
+**決策**：客戶端 `scheduleReconnect` 的 `/room/join` 重連請求帶上已存暱稱
+（`this.name || randomNickname()`）；伺服器 `handleJoin` 以 playerId 是否已
+在房間內判定為重連，重連時跳過「對戰進行中（409 playing）／房間已滿
+（409 full）」限制（房間代碼錯誤／過期仍拒絕）；GameScene `setupOnline`
+增加 `onStatus`，斷線重連中／已斷線時顯示 toast 提示。
+**理由**：手機切換 App、鎖屏都會斷開 WebSocket。原本重連兩處都壞掉：客戶
+端重連沒帶 `name`，伺服器 join 驗證要求暱稱 1–16 字，每次重連都被 400
+bad_name 拒絕；即使帶了暱稱，伺服器對戰進行中也一律回 409，房內玩家重連
+同樣被拒。後果是斷線後按開始遊戲無反應（WS 已死、訊息靜默丟棄），或進遊戲
+後畫面凍住且無任何提示。重連的判定以 playerId 已在房間內為準，不以暱稱或
+房間狀態為準；新玩家仍受對戰進行中／滿房限制。本地 wrangler 雙客戶端實測
+驗證：開局後關閉房主 WS，舊版請求 400、新版請求 200 且同一 playerId、新 WS
+收到 joined 與快照。
+
 ## D025：線上場景重進時歸零（房主按鈕消失、客戶端已 dispose）
 **決策**：`OnlineScene.create()` 開頭一律歸零——`hostSwitch`、
 `rosterText`、`statusText`、房間代碼；若客戶端已 dispose（`leave()` 呼叫

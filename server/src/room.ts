@@ -164,15 +164,23 @@ export class RoomDO {
     if (expires.length > 0 && Number(expires[0]?.value) < Date.now() / 1000) {
       return json({ code: 'expired', message: '房間已過期' }, 410, cors);
     }
+    // 斷線重連：playerId 已在房間內，不是新玩家。重連不受「對戰進行中／房間
+    // 已滿」限制——否則手機切換 App、鎖屏導致 WS 斷線後，對戰中永遠回不來
+    // （見 DECISIONS D026）。房間代碼錯誤／過期仍拒絕。
+    const requestedId =
+      typeof body.playerId === 'string' && /^[0-9a-f-]{36}$/.test(body.playerId) ? body.playerId : null;
+    const isReconnect =
+      requestedId !== null &&
+      this.state.storage.sql.exec(`SELECT id FROM players WHERE id = ?`, requestedId).toArray().length > 0;
     const status = this.state.storage.sql.exec<{ value: string }>(`SELECT value FROM meta WHERE key = 'status'`).toArray();
-    if (status.length > 0 && status[0]?.value === 'playing') {
+    if (!isReconnect && status.length > 0 && status[0]?.value === 'playing') {
       return json({ code: 'playing', message: '對戰進行中，無法加入' }, 409, cors);
     }
     const count = this.state.storage.sql.exec<{ n: number }>(`SELECT COUNT(*) AS n FROM players`).toArray();
-    if ((count[0]?.n ?? 0) >= MAX_ROOM_PLAYERS) {
+    if (!isReconnect && (count[0]?.n ?? 0) >= MAX_ROOM_PLAYERS) {
       return json({ code: 'full', message: `房間已滿（最多 ${MAX_ROOM_PLAYERS} 人）` }, 409, cors);
     }
-    const playerId = body.playerId && /^[0-9a-f-]{36}$/.test(body.playerId) ? body.playerId : crypto.randomUUID();
+    const playerId = requestedId ?? crypto.randomUUID();
     const now = Date.now() / 1000;
     this.state.storage.sql.exec(`INSERT OR REPLACE INTO players (id, name, uid, is_host, created_at) VALUES (?, ?, ?, 0, ?)`, playerId, name, body.uid ?? null, now);
     const ticket = this.issueTicket(playerId, 300);

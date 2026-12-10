@@ -12,9 +12,9 @@
 | 類別 | 工具 | 數量 | 結果 |
 |------|------|------|------|
 | 單元（core/save/protocol/AI/存檔/同步/降級） | Vitest | 74 | ✅ 全通過 |
-| 伺服器整合（miniflare） | Vitest + Miniflare 3 | 12 | ✅ 全通過 |
+| 伺服器整合（miniflare） | Vitest + Miniflare 3 | 13 | ✅ 全通過 |
 | 建置驗證（production-build） | Vitest | 4 | ✅ 全通過 |
-| **合計** | | **90 tests / 12 files** | ✅ |
+| **合計** | | **91 tests / 12 files** | ✅ |
 | E2E（desktop + mobile） | Playwright | 31（desktop 16 + mobile 15；感染 HUD 項僅桌面執行、行動版略過） | ✅ 31 通過（CI run 48512754793，2026-12-10） |
 
 ## 單元測試覆蓋明細
@@ -175,6 +175,21 @@
     驗證：lint、typecheck、Vitest 90/90、build、server tsc 皆通過；線上場景
     重進無 E2E（需 VITE_WS_URL 與本機 Worker，CI 無此環境），待玩家手機
     實測驗收。
+23. **對戰中斷線後回不來，遊戲不開始／不能動**（2026-12-10，玩家區網雙機
+    實測回報）：手機切換 App、鎖屏會斷開 WebSocket，但重連流程兩處都壞掉——
+    (1) 客戶端 `scheduleReconnect` 的 `/room/join` 重連請求沒帶 `name`，
+    伺服器 join 驗證要求暱稱 1–16 字，每次重連都被 400 bad_name 拒絕；
+    (2) 伺服器 `handleJoin` 對戰進行中一律回 409 `playing`，連已在房間內的
+    玩家重連也被拒。後果：斷線後按開始遊戲無反應（WS 已死、訊息靜默丟棄），
+    或進遊戲後畫面凍住且無任何提示。修正：客戶端重連帶上已存暱稱
+    （`this.name || randomNickname()`）；伺服器以 playerId 已在房間內為準，
+    判定為重連時跳過「對戰進行中／房間已滿」限制（房間代碼錯誤／過期仍拒絕）；
+    GameScene `setupOnline` 增加 `onStatus`，斷線重連中／已斷線時顯示 toast
+    提示。驗證：新增 miniflare 整合測試（滿房 8 人時既有玩家重連 200、新玩家
+    409），Vitest 90 → 91；本地 wrangler dev 雙客戶端實測：開局後關閉房主 WS，
+    舊版重連請求 400 bad_name、新版請求 200 且同一 playerId、新 WS 連線收到
+    joined 與快照（17 個、無錯誤）；lint、typecheck、build、server tsc 皆通過。
+    對戰中斷線重連待玩家手機實測驗收。
 
 
 ## 未執行（需人工/正式環境，見 MANUAL_SETUP.md）

@@ -176,4 +176,40 @@ describe('Worker HTTP API（整合測試）', () => {
     const res = await mf.dispatchFetch('http://local/ws/ABCDEF');
     expect(res.status).toBeGreaterThanOrEqual(400);
   });
+
+  it('斷線重連：房間已滿時既有玩家可重連、新玩家仍被拒', async () => {
+    // 建房 + 7 人加入 = 8 人滿房（MAX_ROOM_PLAYERS = 8）
+    const create = await mf.dispatchFetch('http://local/room/create', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', 'cf-connecting-ip': '101.1.1.1' },
+      body: JSON.stringify({ name: '房主' }),
+    });
+    expect(create.status).toBe(200);
+    const { code, playerId: hostId } = (await create.json()) as { code: string; playerId: string };
+    for (let i = 0; i < 7; i++) {
+      const join = await mf.dispatchFetch('http://local/room/join', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', 'cf-connecting-ip': `101.1.1.${i + 2}` },
+        body: JSON.stringify({ code, name: `玩家${i + 1}` }),
+      });
+      expect(join.status).toBe(200);
+    }
+    // 第 9 位新玩家：房間已滿 → 409
+    const full = await mf.dispatchFetch('http://local/room/join', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', 'cf-connecting-ip': '101.1.1.20' },
+      body: JSON.stringify({ code, name: '路人' }),
+    });
+    expect(full.status).toBe(409);
+    // 既有玩家斷線重連（帶原 playerId 與暱稱）：不受滿房限制 → 200、同一 playerId
+    const rejoin = await mf.dispatchFetch('http://local/room/join', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', 'cf-connecting-ip': '101.1.1.21' },
+      body: JSON.stringify({ code, playerId: hostId, name: '房主' }),
+    });
+    expect(rejoin.status).toBe(200);
+    const rejoinBody = (await rejoin.json()) as { playerId: string; ticket: string };
+    expect(rejoinBody.playerId).toBe(hostId);
+    expect(rejoinBody.ticket.length).toBeGreaterThanOrEqual(16);
+  });
 });

@@ -167,7 +167,13 @@ export class OnlineClient {
     this.reconnectTimer = setTimeout(async () => {
       this.reconnectTimer = null;
       try {
-        const res = await this.post('/room/join', { code: this.code, playerId: this.playerId });
+        // 重連必須帶暱稱：伺服器 join 驗證要求暱稱 1–16 字，之前沒帶 name，
+        // 每次重連都被 400 bad_name 拒絕，斷線後永遠回不來（見 DECISIONS D026）。
+        const res = await this.post('/room/join', {
+          code: this.code,
+          playerId: this.playerId,
+          name: this.name || randomNickname(),
+        });
         this.ticket = res.ticket as string;
         this.connect();
       } catch {

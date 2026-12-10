@@ -15,7 +15,7 @@
 
 - `npx tsc --noEmit`（前端 + server）✅
 - `npx eslint .` ✅ 0 errors
-- `npx vitest run` ✅ 90 tests / 12 files（2026-12-10；join 暱稱驗證單測新增後重跑無破壞）
+- `npx vitest run` ✅ 91 tests / 12 files（2026-12-10；斷線重連整合測試新增後重跑無破壞）
 - `npx playwright test` ✅ 27 tests（desktop 14 + mobile 13；感染 HUD 項僅桌面執行，
   mobile 略過 1 項）。修復 goTo/BootScene 競態後曾 retries=0 連續 10 次通過；
   再新增第二局逃生點與觸控浮動搖桿回歸項後，retries=0 連續 2 次全量通過
@@ -48,6 +48,12 @@
   另 `leave()` 會 dispose 客戶端，重進後連不上線 → `create()` 重進一律歸零
   （hostSwitch／rosterText／statusText／房間代碼），已 dispose 的客戶端換新，
   待 CI 驗證與玩家手機實測驗收（2026-12-10）
+- 玩家區網雙機實測回報遊戲不開始、不能動：手機切換 App、鎖屏斷開 WebSocket
+  後重連兩處都壞掉——客戶端重連請求沒帶暱稱（400 bad_name）、伺服器對戰
+  進行中一律拒絕重連（409 playing）→ 客戶端重連帶上已存暱稱、伺服器以
+  playerId 已在房間內判定為重連並放行、GameScene 斷線時顯示 toast 提示；
+  本地 wrangler 雙客戶端實測驗證（舊版請求 400、新版 200 且同一 playerId、
+  新 WS 收到 joined 與快照），待 CI 驗證與玩家手機實測驗收（2026-12-10）
 - `npm run build` ✅（gzip ~360KB；拆分評估見下方評估記錄）
 
 ## 成本估算（設計值，非實測帳單）

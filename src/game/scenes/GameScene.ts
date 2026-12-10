@@ -233,6 +233,12 @@ export class GameScene extends Phaser.Scene {
       onError: (_code, message) => {
         this.showToast(message);
       },
+      // 對戰中斷線不顯示任何狀態會讓畫面「凍住」卻無從得知原因（手機切換 App、
+      // 鎖屏都可能斷線）；用 toast 告知正在重連／已斷線（見 DECISIONS D026）。
+      onStatus: (s) => {
+        if (s === 'reconnecting') this.showToast('🔄 重新連線中…');
+        if (s === 'disconnected') this.showToast('❌ 連線中斷');
+      },
     });
   }
 

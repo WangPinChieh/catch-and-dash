@@ -19,7 +19,7 @@
   伺服器權威模擬、視野過濾快照、一次性票證、Origin allowlist、
   建立限流、全域房間上限（CoordinatorDO）、閒置清理、30s 重連寬限
 - Firebase 前端（選用）：匿名登入、隨機中文暱稱、雲端存檔/戰績（全部可降級）
-- 測試：90 unit/整合測試（含 miniflare 伺服器整合）+ 31 Playwright E2E（CI 驗證通過，2026-12-10）
+- 測試：91 unit/整合測試（含 miniflare 伺服器整合）+ 31 Playwright E2E（CI 驗證通過，2026-12-10）
 - 文件：README、ARCHITECTURE、GAME_DESIGN、DEPLOYMENT、MANUAL_SETUP、
   TEST_REPORT、DECISIONS、PROGRESS、AGENTS、CHANGELOG
 - CI：GitHub Actions（lint/typecheck/test/build）+ GitHub Pages 部署 workflow
@@ -96,6 +96,11 @@
   返回、連不上線 → `create()` 重進一律歸零（hostSwitch／rosterText／
   statusText／房間代碼），已 dispose 的客戶端換新；`shutdown()` 亦清除上述
   欄位（2026-12-10，玩家區網雙機實測回報）
+- 對戰中斷線後回不來，遊戲不開始／不能動：客戶端重連請求補上已存暱稱
+  （之前沒帶 `name`，每次重連都被 400 bad_name 拒絕）；伺服器以 playerId
+  已在房間內判定為重連，跳過「對戰進行中／房間已滿」限制（房間代碼錯誤／
+  過期仍拒絕）；GameScene 對戰中斷線時顯示 toast 提示（2026-12-10，玩家
+  區網雙機實測回報；重連已由本地 wrangler 雙客戶端實測驗證，手機實測待驗收）
 - 被感染玩家缺少持續提示：感染 toast 淡出後看不到自己已轉警察 →
   HUD 新增持續性角色狀態列（感染/合作模式，結算時清除），並補 E2E
   驗證被捕→感染→HUD 轉警察且持續顯示（2026-12-10）
