@@ -135,7 +135,9 @@
     按鈕重疊（開始遊戲 y height-66 與返回 y height-60 僅差 6px，52px 高按鈕
     完全重疊 → 換地圖上移至 height-196、開始遊戲至 height-130）。
     回歸測試：join 暱稱驗證單測（見第 18 項）；OnlineScene DOM 定位無 E2E
-    （需 VITE_WS_URL 與本機 Worker，CI 無此環境），待玩家手機實測驗收。
+    （需 VITE_WS_URL 與本機 Worker，CI 無此環境），CI 驗證通過
+    （run 48519645517，2026-12-10；check + e2e 皆 success，31 passed + 1 skipped），
+    待玩家手機實測驗收。
 
 
 ## 未執行（需人工/正式環境，見 MANUAL_SETUP.md）
