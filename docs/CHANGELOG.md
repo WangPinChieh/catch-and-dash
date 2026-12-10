@@ -19,7 +19,7 @@
   伺服器權威模擬、視野過濾快照、一次性票證、Origin allowlist、
   建立限流、全域房間上限（CoordinatorDO）、閒置清理、30s 重連寬限
 - Firebase 前端（選用）：匿名登入、隨機中文暱稱、雲端存檔/戰績（全部可降級）
-- 測試：89 unit/整合測試（含 miniflare 伺服器整合）+ 27 Playwright E2E
+- 測試：89 unit/整合測試（含 miniflare 伺服器整合）+ 31 Playwright E2E（CI 驗證通過，2026-12-10）
 - 文件：README、ARCHITECTURE、GAME_DESIGN、DEPLOYMENT、MANUAL_SETUP、
   TEST_REPORT、DECISIONS、PROGRESS、AGENTS、CHANGELOG
 - CI：GitHub Actions（lint/typecheck/test/build）+ GitHub Pages 部署 workflow

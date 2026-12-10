@@ -21,12 +21,13 @@
   再新增第二局逃生點與觸控浮動搖桿回歸項後，retries=0 連續 2 次全量通過
   27 passed + 1 skipped（2026-12-10）
 - 觸控對齊修復後新增「overlay 與 canvas 同框」E2E 回歸項（兩專案各一，共 +2），
-  預期 29 passed + 1 skipped，待 CI／Mac 驗證（2026-12-10；VM 沙盒瀏覽器無法連
-  本地預覽伺服器，E2E 未能在 VM 執行）
+  CI 驗證通過（run 48508277005，2026-12-10；VM 沙盒瀏覽器無法連本地預覽伺服器，
+  E2E 未能在 VM 執行）
 - 玩家實測截圖回報 canvas 置中偏移仍跑版：Phaser autoCenter 與 flex 置中疊加
   使 canvas 向右下偏移半個留白，另觸控控件固定尺寸在手機小畫面蓋住地圖 →
   移除 flex 置中、控件尺寸隨 canvas 等比縮放，並新增「canvas 置中」E2E 回歸項
-  （兩專案各一，共 +2），預期 31 passed + 1 skipped，待 CI／Mac 驗證（2026-12-10）
+  （兩專案各一，共 +2），CI 驗證通過（run 48510076102，2026-12-10），總計
+  31 passed + 1 skipped
 - `npm run build` ✅（gzip ~360KB；拆分評估見下方評估記錄）
 
 ## 成本估算（設計值，非實測帳單）

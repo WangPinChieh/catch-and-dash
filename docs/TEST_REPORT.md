@@ -15,7 +15,7 @@
 | 伺服器整合（miniflare） | Vitest + Miniflare 3 | 12 | ✅ 全通過 |
 | 建置驗證（production-build） | Vitest | 4 | ✅ 全通過 |
 | **合計** | | **89 tests / 12 files** | ✅ |
-| E2E（desktop + mobile） | Playwright | 27（desktop 14 + mobile 13；感染 HUD 項僅桌面執行、行動版略過）＋新增觸控對齊項 2、canvas 置中項 2（待 CI／Mac 驗證） | ✅ 27 通過；新增項待驗證 |
+| E2E（desktop + mobile） | Playwright | 31（desktop 16 + mobile 15；感染 HUD 項僅桌面執行、行動版略過） | ✅ 31 通過（CI run 48510076102，2026-12-10） |
 
 ## 單元測試覆蓋明細
 
@@ -67,12 +67,12 @@
 14. 觸控浮動搖桿：左側任意位置按下生成搖桿、拖曳跟隨、放開歸位
     （桌面專案以 addInitScript 模擬觸控裝置後兩專案各跑一次；Pixel 5 模擬
     另驗證直屏提示顯示、搖桿區 55% 寬、按鈕 92px）
-15. 觸控控件對齊遊戲畫面：overlay 與 canvas 同框（**新增，待 CI／Mac 驗證**）：
+15. 觸控控件對齊遊戲畫面：overlay 與 canvas 同框（**2026-12-10 新增，CI 驗證通過**）：
     兩專案各跑一次，驗證 `#touch-controls` 的 bounding rect 與 canvas 顯示框
     一致（誤差 ≤2px），避免 FIT 留白時搖桿／按鈕落在留白區；另驗證搖桿／按鈕
     尺寸隨 canvas 等比縮放（不超過設計尺寸 128/92px，手機直向 canvas 窄時
-    小於設計尺寸）。與第 16 項合計，預期總計 31 passed + 1 skipped。
-16. canvas 置中：FIT 留白上下左右對稱（**新增，待 CI／Mac 驗證**）：
+    小於設計尺寸）。與第 16 項合計，CI 驗證 31 passed + 1 skipped（run 48510076102）。
+16. canvas 置中：FIT 留白上下左右對稱（**2026-12-10 新增，CI 驗證通過**）：
     兩專案各跑一次，驗證 canvas bounding rect 在視窗內左右留白對稱、上下
     留白對稱（誤差 ≤2px）。回歸第 17 項 bug（雙重居中使 canvas 向右下偏移）。
 
@@ -107,14 +107,14 @@
     `position: fixed; inset: 0` 錨定整個 viewport，但 Phaser FIT 縮放必留白
     （手機橫向左右留白、直向上下留白），搖桿提示與動作按鈕落在留白區、與遊戲
     畫面脫節 → overlay 改為跟隨 canvas 實際顯示框，浮動搖桿改以容器相對座標
-    放置；並補 E2E 對齊回歸測試（見上方明細第 15 項，待 CI／Mac 驗證）。
+    放置；並補 E2E 對齊回歸測試（見上方明細第 15 項，CI 驗證通過，run 48510076102）。
 17. **手機 canvas 置中偏移仍跑版**（2026-12-10，玩家實測截圖回報）：Phaser
     autoCenter 以 `marginLeft/marginTop` 置中 canvas，`#game-container` 又以
     flex 置中，兩種機制疊加使 canvas 向右下偏移半個留白（橫向左留白約 224px、
     右僅約 81px；直向上留白約 436px、下僅約 212px）→ 移除 flex 置中、只留
     Phaser autoCenter；另觸控控件固定 128/92px 在手機小畫面蓋住大半地圖 →
     控件尺寸隨 canvas 等比縮放（設最小值，見 DECISIONS D019）；補「canvas
-    置中」E2E 回歸測試（見上方明細第 16 項，待 CI／Mac 驗證）。
+    置中」E2E 回歸測試（見上方明細第 16 項，CI 驗證通過，run 48510076102）。
 
 
 ## 未執行（需人工/正式環境，見 MANUAL_SETUP.md）
@@ -133,5 +133,5 @@ npm run lint && npm run typecheck     # 靜態檢查
 npm run test                          # 89 unit/整合測試
 npm run build                         #  production build
 npx playwright install chromium       # 首次
-npm run test:e2e                      # 31 E2E（新增觸控對齊、canvas 置中項待 CI／Mac 驗證；+1 desktop-only 項在 mobile 略過）
+npm run test:e2e                      # 31 E2E（CI 驗證通過；+1 desktop-only 項在 mobile 略過）
 ```
