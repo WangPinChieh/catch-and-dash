@@ -10,7 +10,7 @@ interface CatchDash {
   version: number;
   sceneKey(): string | null;
   goTo(key: string, data?: object): void;
-  gameState(): { mode: string; status: string | null; x: number | null; y: number | null; countdown: number; paused: boolean; stars: number | null; escapeUnlocked: boolean; role: string } | null;
+  gameState(): { mode: string; status: string | null; x: number | null; y: number | null; countdown: number; paused: boolean; stars: number | null; escapeUnlocked: boolean; role: string; escape: { x: number; y: number } | null; escapeView: boolean } | null;
   grantStars(n: number): void;
 }
 
@@ -120,6 +120,28 @@ test.describe('Catch & Dash E2E', () => {
     expect(await page.evaluate(() => window.__catchDash?.gameState()?.escapeUnlocked)).toBe(false);
     await page.evaluate(() => window.__catchDash?.grantStars(5));
     await page.waitForFunction(() => window.__catchDash?.gameState()?.escapeUnlocked === true, undefined, { timeout: 5_000 });
+  });
+
+  test('第二局逃生點仍會重建（場景實例重用回歸）', async ({ page }) => {
+    // 迴避：Phaser 場景實例重用時 escapeSprite 未重設，第二局起逃生點不出現
+    await loadGame(page);
+    const enterGame = async () => {
+      await page.evaluate(() =>
+        window.__catchDash?.goTo('game', { mode: 'thief', mapId: 'amusement', difficulty: 'easy' }),
+      );
+      await page.waitForFunction(() => window.__catchDash?.gameState() !== null, undefined, { timeout: 30_000 });
+    };
+    // 第一局：逃生點視圖建立、解鎖
+    await enterGame();
+    await page.waitForFunction(() => window.__catchDash?.gameState()?.escapeView === true, undefined, { timeout: 10_000 });
+    await page.evaluate(() => window.__catchDash?.grantStars(5));
+    await page.waitForFunction(() => window.__catchDash?.gameState()?.escapeUnlocked === true, undefined, { timeout: 5_000 });
+    // 第二局（同一場景實例）：逃生點必須重建、解鎖狀態歸零
+    await enterGame();
+    await page.waitForFunction(() => window.__catchDash?.gameState()?.escapeView === true, undefined, { timeout: 10_000 });
+    expect(await page.evaluate(() => window.__catchDash?.gameState()?.escapeUnlocked)).toBe(false);
+    const st = await page.evaluate(() => window.__catchDash?.gameState());
+    expect(st?.escape).not.toBeNull();
   });
 
   test('右上角暫停按鈕可點擊（UI 不受世界相機縮放影響）', async ({ page }) => {

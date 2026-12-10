@@ -15,7 +15,7 @@
 | 伺服器整合（miniflare） | Vitest + Miniflare 3 | 12 | ✅ 全通過 |
 | 建置驗證（production-build） | Vitest | 4 | ✅ 全通過 |
 | **合計** | | **89 tests / 12 files** | ✅ |
-| E2E（desktop + mobile） | Playwright | 23（desktop 12 + mobile 11；感染 HUD 項僅桌面執行、行動版略過） | ✅ 全通過 |
+| E2E（desktop + mobile） | Playwright | 25（desktop 13 + mobile 12；感染 HUD 項僅桌面執行、行動版略過） | ✅ 全通過 |
 
 ## 單元測試覆蓋明細
 
@@ -61,7 +61,9 @@
     開離線感染模式局，驗證 HUD 先顯示「🦊 你是小偷」；本地小偷實際走向警察
     出生點被逮捕、感染轉警察後，HUD 轉為「👮 你現在是警察！」，且在 toast
     淡出 2.5 秒後仍持續顯示。行動版因觸控控件 DOM 疊在 canvas 上可能影響
-    點擊而不執行此項（故 mobile 為 11 項、總計 23 passed + 1 skipped）。
+    點擊而不執行此項（故 mobile 為 12 項、總計 25 passed + 1 skipped）。
+13. 第二局逃生點仍會重建（場景實例重用回歸）：第一局解鎖逃生點後再進
+    第二局，驗證 `escapeView` 重建、`escapeUnlocked` 歸零
 
 ## 測試過程中發現並修復的真實 bug
 
@@ -83,7 +85,14 @@
     `loadGame()` 加等 `sceneKey() === 'menu'`；另將場景切換等待 10s→30s、
     感染巡遊改 90 秒時間預算循環（該項 test 上限 180s）。此後 `--retries=0`
     連續 10 次全量通過（23 passed + 1 skipped）。
-14. **地圖／難度按鈕點了沒反應 bug**（2026-12-10，玩家實測回報）：`CharacterScene` 按鈕點擊後只改記憶體變數就 `scene.restart()`，但 restart 會重跑 `init()` 從存檔還原舊值，且點擊時未寫入存檔 → 選擇永遠被還原、看起來像沒反應（角色按鈕因先 persistSave 而正常）。修正：地圖／難度點擊先寫存檔再 restart；新增 E2E 回歸測試（見上方明細第 11 項）。
+14. **第二局起逃生點不出現 bug**（2026-12-10，玩家實測回報）：Phaser 場景
+    實例重用（回選單再開局不會重建实例），`create()` 重設了視圖 Map 卻漏了
+    逃生點四個欄位 → 第二局起 `escapeSprite` 仍是上一局已失效的舊參照，
+    逃生點不重建、`escapeUnlocked` 也不歸零 → 於 `create()` 重設逃生點欄位
+    與 `countdownText`；`debugState()` 新增 `escape`／`escapeView`，並補「第二局
+    逃生點仍會重建」E2E 回歸測試。
+15. **地圖／難度按鈕點了沒反應 bug**（2026-12-10，玩家實測回報）：`CharacterScene` 按鈕點擊後只改記憶體變數就 `scene.restart()`，但 restart 會重跑 `init()` 從存檔還原舊值，且點擊時未寫入存檔 → 選擇永遠被還原、看起來像沒反應（角色按鈕因先 persistSave 而正常）。修正：地圖／難度點擊先寫存檔再 restart；新增 E2E 回歸測試（見上方明細第 11 項）。
+
 
 ## 未執行（需人工/正式環境，見 MANUAL_SETUP.md）
 
@@ -101,5 +110,5 @@ npm run lint && npm run typecheck     # 靜態檢查
 npm run test                          # 89 unit/整合測試
 npm run build                         #  production build
 npx playwright install chromium       # 首次
-npm run test:e2e                      # 23 E2E（+1 desktop-only 項在 mobile 略過）
+npm run test:e2e                      # 25 E2E（+1 desktop-only 項在 mobile 略過）
 ```

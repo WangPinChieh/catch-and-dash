@@ -16,10 +16,10 @@
 - `npx tsc --noEmit`（前端 + server）✅
 - `npx eslint .` ✅ 0 errors
 - `npx vitest run` ✅ 89 tests / 12 files（2026-12-10；感染 HUD 修復後重跑無破壞）
-- `npx playwright test` ✅ 23 tests（desktop 12 + mobile 11；感染 HUD 項僅桌面執行，
-  mobile 略過 1 項）。原 20 項曾 retries=0 連續 3 次通過；修復 goTo/BootScene
-  競態並新增感染 HUD 項與地圖選擇回歸項後，`--retries=0` 連續 10 次全量通過
-  23 passed + 1 skipped（2026-12-10）
+- `npx playwright test` ✅ 25 tests（desktop 13 + mobile 12；感染 HUD 項僅桌面執行，
+  mobile 略過 1 項）。修復 goTo/BootScene 競態後曾 retries=0 連續 10 次通過
+  23 passed；再新增第二局逃生點回歸項後 retries=0 連續 3 次全量通過
+  25 passed + 1 skipped（2026-12-10）
 - `npm run build` ✅（gzip ~360KB；拆分評估見下方評估記錄）
 
 ## 成本估算（設計值，非實測帳單）
@@ -52,6 +52,10 @@
 - ~~地圖／難度按鈕點了沒反應~~（2026-12-10 修復，玩家實測回報）：
   `CharacterScene` 點擊後未寫存檔就 restart，`init()` 從存檔還原舊值導致
   選擇被蓋回 → 改為先 persistSave 再 restart，並補 E2E 回歸測試。
+- ~~第二局起逃生點不出現~~（2026-12-10 修復，玩家實測回報）：Phaser 場景
+  實例重用（回選單再開局不重建實例），`GameScene.create()` 漏重設逃生點欄位，
+  `escapeSprite` 留著上一局失效參照 → 逃生點不重建、解鎖狀態不歸零；
+  已於 create() 重設逃生點四欄位與 countdownText，並補第二局重建 E2E 回歸測試。
 - ~~E2E 間歇性偽失敗~~（2026-12-10 修復）：`goTo()` 與 `BootScene.create()` 競態
   （過載時目標場景被 `scene.start('menu')` 覆蓋）→ `loadGame()` 加等
   `sceneKey()==='menu'`、放寬場景切換等待，`--retries=0` 連續 10 次全量通過。

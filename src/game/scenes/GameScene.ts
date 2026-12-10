@@ -104,6 +104,14 @@ export class GameScene extends Phaser.Scene {
     this.starViews.clear();
     this.itemViews.clear();
     this.overlay = null;
+    // 場景實例會被重複使用（回選單再開局不會重建实例）：
+    // 逃生點狀態必須重設，否則第二局起 escapeSprite 仍是上一局已失效的
+    // 舊參照，逃生點不會重新建立、也不會再解鎖點亮
+    this.escapeSprite = null;
+    this.escapeGlow = null;
+    this.escapeLockText = null;
+    this.escapeUnlocked = false;
+    this.countdownText = null; // 倒數中離場時可能殘留失效參照，一併重設
 
     if (this.online) {
       this.setupOnline();
@@ -686,7 +694,7 @@ export class GameScene extends Phaser.Scene {
   // ---------- 暫停與結算 ----------
 
   /** E2E 測試用：公開最小對戰狀態。 */
-  debugState(): { mode: GameMode; status: string | null; x: number | null; y: number | null; countdown: number; paused: boolean; stars: number | null; escapeUnlocked: boolean; role: string } | null {
+  debugState(): { mode: GameMode; status: string | null; x: number | null; y: number | null; countdown: number; paused: boolean; stars: number | null; escapeUnlocked: boolean; role: string; escape: { x: number; y: number } | null; escapeView: boolean } | null {
     if (!this.sim) return null;
     const local = this.sim.getActor(this.localId);
     return {
@@ -699,6 +707,8 @@ export class GameScene extends Phaser.Scene {
       paused: this.paused,
       stars: local?.stars ?? null,
       escapeUnlocked: this.escapeUnlocked,
+      escape: this.sim.escapePoint ? { x: this.sim.escapePoint.x, y: this.sim.escapePoint.y } : null,
+      escapeView: this.escapeSprite !== null,
     };
   }
 

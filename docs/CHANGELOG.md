@@ -19,7 +19,7 @@
   伺服器權威模擬、視野過濾快照、一次性票證、Origin allowlist、
   建立限流、全域房間上限（CoordinatorDO）、閒置清理、30s 重連寬限
 - Firebase 前端（選用）：匿名登入、隨機中文暱稱、雲端存檔/戰績（全部可降級）
-- 測試：89 unit/整合測試（含 miniflare 伺服器整合）+ 20 Playwright E2E
+- 測試：89 unit/整合測試（含 miniflare 伺服器整合）+ 25 Playwright E2E
 - 文件：README、ARCHITECTURE、GAME_DESIGN、DEPLOYMENT、MANUAL_SETUP、
   TEST_REPORT、DECISIONS、PROGRESS、AGENTS、CHANGELOG
 - CI：GitHub Actions（lint/typecheck/test/build）+ GitHub Pages 部署 workflow
@@ -33,6 +33,11 @@
 - 全 repo 殘留簡體字（註解/測試名稱/UI 文字/文件）→ 繁體中文（2026-12-10）
 - 地圖／難度按鈕點了沒反應：CharacterScene 點擊後未寫存檔就 restart，
   init() 從存檔還原舊值蓋回選擇 → 先 persistSave 再 restart，補 E2E 回歸測試
+  （2026-12-10，玩家實測回報）
+- 第二局起逃生點不出現：Phaser 場景實例重用，GameScene.create() 漏重設
+  逃生點欄位，escapeSprite 留著上一局失效參照導致不重建、解鎖狀態不歸零
+  → create() 重設逃生點四欄位與 countdownText，debugState() 新增
+  escape/escapeView，補「第二局逃生點仍會重建」E2E 回歸測試
   （2026-12-10，玩家實測回報）
 - E2E 間歇性偽失敗：goTo() 與 BootScene.create() 競態（過載時目標場景被
   scene.start('menu') 覆蓋）→ loadGame() 加等 sceneKey()==='menu'、放寬場景
