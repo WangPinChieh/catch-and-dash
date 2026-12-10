@@ -163,6 +163,18 @@
     修復後，此行為會立刻被玩家撞見。修正：只切換本地選擇並更新按鈕文字，按
     開始遊戲時才把所選地圖送出；名單的地圖欄位是伺服器端狀態，要全員同步需
     另加 'map' 訊息（待辦）。
+22. **兩台加入後房主看不到開始遊戲按鈕**（2026-12-10，玩家區網雙機實測回報）：
+    Phaser 場景實例會被重用：回選單再進線上場景時顯示清單已被銷毀，但
+    `hostSwitch` 欄位仍留著失效參照，`showHostControls()` 的
+    `if (this.hostSwitch) return` 直接返回，換地圖與開始遊戲兩個房主按鈕都
+    不重建。另一個同路徑問題：`leave()` 會 dispose 客戶端，而 `connect()`
+    遇已 dispose 直接返回，重進後建房／加入房間的 HTTP 雖成功、卻永遠連不上
+    WebSocket。修正：`create()` 重進一律歸零（hostSwitch／rosterText／
+    statusText／房間代碼），已 dispose 的客戶端換新（`OnlineClient` 增加
+    公開 `isDisposed`）；`shutdown()` 亦清除上述顯示欄位。
+    驗證：lint、typecheck、Vitest 90/90、build、server tsc 皆通過；線上場景
+    重進無 E2E（需 VITE_WS_URL 與本機 Worker，CI 無此環境），待玩家手機
+    實測驗收。
 
 
 ## 未執行（需人工/正式環境，見 MANUAL_SETUP.md）

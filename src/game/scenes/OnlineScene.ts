@@ -25,6 +25,15 @@ export class OnlineScene extends Phaser.Scene {
 
   create(): void {
     const { width, height } = this.scale;
+    // 場景實例會被重用（回選單再進線上場景不會重建實例），離場時顯示清單已被
+    // 銷毀，但欄位仍留著失效參照：hostSwitch 非空會讓 showHostControls 直接
+    // 返回、房主看不到開始遊戲按鈕；已 dispose 的客戶端 connect() 會直接返回、
+    // 重進後連不上線。重進一律歸零（見 DECISIONS D025）。
+    this.hostSwitch = null;
+    this.rosterText = null;
+    this.statusText = null;
+    this.code = '';
+    if (this.client.isDisposed) this.client = new OnlineClient();
     this.game.registry.set('onlineClient', this.client);
     this.cameras.main.setBackgroundColor('#caf0f8');
     makeTitle(this, width / 2, 46, '🌐 線上私人房間', 34);
@@ -256,6 +265,10 @@ export class OnlineScene extends Phaser.Scene {
   shutdown(): void {
     this.joinCleanup?.();
     this.joinCleanup = null;
+    // 顯示清單隨場景停用而銷毀，欄位不可留著失效參照（見 create() 的說明）。
+    this.hostSwitch = null;
+    this.rosterText = null;
+    this.statusText = null;
     document.getElementById('online-join')?.remove();
   }
 }

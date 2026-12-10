@@ -173,3 +173,17 @@ shrink-to-fit 壓到半個 viewport 寬，按鈕被擠成直排；`top: 38%` 是
 - 經典模式 HUD 顯示伺服器分配的隊伍：`setRoleHud` 增加 `mode === 'classic'`
   分支（👮 你是警察／🦊 你是小偷），隊伍只從快照得知，不顯示玩家無法分辨
   自己是哪一隊。
+
+## D025：線上場景重進時歸零（房主按鈕消失、客戶端已 dispose）
+**決策**：`OnlineScene.create()` 開頭一律歸零——`hostSwitch`、
+`rosterText`、`statusText`、房間代碼；若客戶端已 dispose（`leave()` 呼叫
+過），換一個新的 `OnlineClient` 再寫入 registry；`shutdown()` 同樣清除上述
+顯示欄位。另給 `OnlineClient` 增加公開的 `isDisposed` getter 供場景判斷。
+**理由**：Phaser 場景實例會被重用（回選單再進線上場景不會重建實例），離場
+時顯示清單已被銷毀，但欄位仍留著失效參照。`showHostControls()` 以
+`if (this.hostSwitch) return` 防重建，欄位非空就直接返回，房主重進後兩個
+房主按鈕（換地圖、開始遊戲）都不重建——玩家回報「兩台加入後房主看不到開始
+遊戲按鈕」即為此因。另一個同路徑問題：`leave()` 會 dispose 客戶端，而
+`connect()` 遇已 dispose 直接返回，重進後建房／加入房間的 HTTP 雖成功、卻
+永遠連不上 WebSocket；換新客戶端才可重連。`rosterText`／`statusText` 同理
+留著已銷毀物件的參照，一併清除。

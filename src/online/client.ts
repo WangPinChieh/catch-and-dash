@@ -47,6 +47,11 @@ export class OnlineClient {
     return this.wsBase.length > 0;
   }
 
+  /** 已 dispose 的客戶端不可再用（connect 會直接返回）；場景重進時需換新。 */
+  get isDisposed(): boolean {
+    return this.disposed;
+  }
+
   getStatus(): ConnectionStatus {
     return this.status;
   }

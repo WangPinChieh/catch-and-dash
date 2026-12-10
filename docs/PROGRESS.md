@@ -43,6 +43,11 @@
   按鈕誤觸開局、線上倒數歸零、線上結算無再玩一次、離場送 leave、換連線關舊
   WS，CI 驗證通過（run 48534703380，2026-12-10；check + e2e 皆 success，
   90 單元測試、E2E 31 passed + 1 skipped），待玩家手機實測驗收（2026-12-10）
+- 玩家區網雙機實測回報兩台加入後房主看不到開始遊戲按鈕：場景實例重用，
+  `hostSwitch` 欄位留著已銷毀按鈕的參照，`showHostControls()` 直接返回不重建；
+  另 `leave()` 會 dispose 客戶端，重進後連不上線 → `create()` 重進一律歸零
+  （hostSwitch／rosterText／statusText／房間代碼），已 dispose 的客戶端換新，
+  待 CI 驗證與玩家手機實測驗收（2026-12-10）
 - `npm run build` ✅（gzip ~360KB；拆分評估見下方評估記錄）
 
 ## 成本估算（設計值，非實測帳單）
