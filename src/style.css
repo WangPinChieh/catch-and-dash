@@ -152,20 +152,22 @@ body {
 }
 
 /* ---- 線上加入房間 ---- */
+/* 位置與寬度由 OnlineScene.positionJoinRow 依 canvas 顯示框以 JS 設定。
+   注意：不可用 left:50% + translateX(-50%) 置中——fixed flex 容器無明確寬度時
+   shrink-to-fit 會被 left:50% 壓到半個 viewport 寬，加入按鈕被擠成直排
+   （玩家實測：直向加入按鈕變成窄長直條、文字一字一行）。 */
 #online-join {
   position: fixed;
-  left: 50%;
-  top: 38%;
-  transform: translateX(-50%);
   display: flex;
   gap: 8px;
   z-index: 20;
 }
 
 #oj-code {
-  width: 180px;
-  padding: 12px 14px;
-  font-size: 18px;
+  flex: 1 1 auto;
+  min-width: 0;
+  padding: 10px 14px;
+  font-size: 16px;
   border: 3px solid #1d3557;
   border-radius: 10px;
   text-transform: uppercase;
@@ -174,7 +176,9 @@ body {
 }
 
 #oj-go {
-  padding: 12px 18px;
+  flex: 0 0 auto;
+  white-space: nowrap;
+  padding: 10px 18px;
   font-size: 16px;
   border: none;
   border-radius: 10px;

@@ -115,3 +115,27 @@ HUD 攝影機連動重構。
 safe-area（約 44px），canvas 本身已在 safe-area 內，再加 env() 是重複計算，
 會把按鈕向內多推 44px；直向 canvas 底離 viewport 底約 292px，bottom 的
 safe-area 同樣多餘。貼角後按鈕不再蓋住地圖中央，仍完整可見、可點擊。
+
+## D021：WebSocket join 送建立／加入房間時用的暱稱，不送空字串
+**決策**：`OnlineClient` 記住 `createRoom`／`joinRoom` 時用的暱稱，WS `join`
+訊息送該暱稱；若未設定則現取一個隨機暱稱兜底，保證永遠合法。
+**理由**：伺服器 `sanitizeClientMessage` 對 join 要求暱稱 1–16 字（防自由文
+字）；客戶端原先送 `name: ''`，被拒絕後伺服器回 `非法訊息` 錯誤，狀態列被
+錯誤訊息覆蓋。房間建立（HTTP）用的已是同一暱稱且通過驗證，WS join 重用它
+是最直接的修正；兜底隨機暱稱防住重連等未經 create/join 就 connect 的路徑。
+補 `protocol.test.ts` join 暱稱驗證單測鎖住此驗證。
+
+## D022：線上加入列依 canvas 顯示框定位，進房後隱藏
+**決策**：`#online-join` 的位置與寬度由 `OnlineScene.positionJoinRow()` 依
+canvas `getBoundingClientRect()` 設定（列寬 min(560, canvas 寬 × 0.92)、
+水平置中於 canvas、垂直中心對遊戲 y 250），resize／orientationchange 重對，
+離開場景移除監聽；輸入框 `flex: 1`、按鈕 `white-space: nowrap` 且
+`flex-shrink: 0`；收到 lobby 後隱藏加入列；房主按鈕上移（換地圖 height-196、
+開始遊戲 height-130），避開返回按鈕（height-60）。
+**理由**：`left: 50% + translateX(-50%)` 會把無明確寬度的 fixed flex 容器
+shrink-to-fit 壓到半個 viewport 寬，按鈕被擠成直排；`top: 38%` 是 viewport
+百分比，對不上 letterbox 後的 canvas，輸入框蓋住置中於 y 290 的玩家名單。
+改錨定 canvas 顯示框後，直向／橫向都落在遊戲帶內、不遮名單。進房後加入列
+已無作用，隱藏可空出名單空間。房主按鈕原先開始遊戲（height-66）與返回
+（height-60）僅差 6px，52px 高按鈕完全重疊，第二位玩家加入即無法分辨；
+上移後三顆按鈕間隙 14–18px。

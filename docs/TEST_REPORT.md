@@ -11,11 +11,11 @@
 
 | 類別 | 工具 | 數量 | 結果 |
 |------|------|------|------|
-| 單元（core/save/protocol/AI/存檔/同步/降級） | Vitest | 73 | ✅ 全通過 |
+| 單元（core/save/protocol/AI/存檔/同步/降級） | Vitest | 74 | ✅ 全通過 |
 | 伺服器整合（miniflare） | Vitest + Miniflare 3 | 12 | ✅ 全通過 |
 | 建置驗證（production-build） | Vitest | 4 | ✅ 全通過 |
-| **合計** | | **89 tests / 12 files** | ✅ |
-| E2E（desktop + mobile） | Playwright | 31（desktop 16 + mobile 15；感染 HUD 項僅桌面執行、行動版略過） | ✅ 31 通過（CI run 48510076102，2026-12-10） |
+| **合計** | | **90 tests / 12 files** | ✅ |
+| E2E（desktop + mobile） | Playwright | 31（desktop 16 + mobile 15；感染 HUD 項僅桌面執行、行動版略過） | ✅ 31 通過（CI run 48512754793，2026-12-10） |
 
 ## 單元測試覆蓋明細
 
@@ -71,8 +71,9 @@
     兩專案各跑一次，驗證 `#touch-controls` 的 bounding rect 與 canvas 顯示框
     一致（誤差 ≤2px），避免 FIT 留白時搖桿／按鈕落在留白區；另驗證搖桿／按鈕
     尺寸隨 canvas 等比縮放（不超過設計尺寸 128/92px，手機直向 canvas 窄時
-    小於設計尺寸）；另驗證動作按鈕貼著 canvas 右下角（右／下間隙 ≤12px）。
-    與第 16 項合計，CI 驗證 31 passed + 1 skipped（run 48510076102）。
+    小於設計尺寸）；另驗證動作按鈕貼著 canvas 右下角（右／下間隙 ≤12px，
+    CI 驗證通過，run 48512754793）。與第 16 項合計，CI 驗證 31 passed +
+    1 skipped（run 48510076102，貼角項後續由 run 48512754793 驗證）。
 16. canvas 置中：FIT 留白上下左右對稱（**2026-12-10 新增，CI 驗證通過**）：
     兩專案各跑一次，驗證 canvas bounding rect 在視窗內左右留白對稱、上下
     留白對稱（誤差 ≤2px）。回歸第 17 項 bug（雙重居中使 canvas 向右下偏移）。
@@ -116,6 +117,25 @@
     Phaser autoCenter；另觸控控件固定 128/92px 在手機小畫面蓋住大半地圖 →
     控件尺寸隨 canvas 等比縮放（設最小值，見 DECISIONS D019）；補「canvas
     置中」E2E 回歸測試（見上方明細第 16 項，CI 驗證通過，run 48510076102）。
+18. **線上房間建立後顯示「非法訊息」**（2026-12-10，玩家區網實測回報）：
+    客戶端 WebSocket `join` 訊息送了空暱稱 `name: ''`，伺服器
+    `sanitizeClientMessage` 要求暱稱 1–16 字而拒絕，回傳錯誤訊息覆蓋狀態列
+    （房間本身已建立、名單正常顯示）。修正：客戶端記住建立／加入房間時用
+    的同一暱稱，WS join 改送該暱稱（未設定時現取隨機暱稱兜底）；補
+    `protocol.test.ts` join 暱稱驗證單測（空暱稱拒絕、合法暱稱通過、17 字
+    拒絕），Vitest 89 → 90 通過。
+19. **線上加入房間列跑版**（2026-12-10，玩家實測截圖回報）：`#online-join`
+    以 `left: 50% + translateX(-50%)` 置中，fixed flex 容器寬度被壓到半個
+    viewport，加入按鈕被擠成窄長直條、文字一字一行；且 `top: 38%` 是
+    viewport 百分比，對不上 letterbox 後的 canvas，輸入框蓋住玩家名單
+    （名單置中於 y 290）。修正：加入列改由 `positionJoinRow()` 依 canvas
+    顯示框定位（列寬 min(560, canvas 寬 × 0.92)、中心對遊戲 y 250，
+    resize／orientationchange 重對），輸入框 `flex: 1`、按鈕
+    `white-space: nowrap + flex-shrink: 0`；進房間後隱藏加入列；另修房主
+    按鈕重疊（開始遊戲 y height-66 與返回 y height-60 僅差 6px，52px 高按鈕
+    完全重疊 → 換地圖上移至 height-196、開始遊戲至 height-130）。
+    回歸測試：join 暱稱驗證單測（見第 18 項）；OnlineScene DOM 定位無 E2E
+    （需 VITE_WS_URL 與本機 Worker，CI 無此環境），待玩家手機實測驗收。
 
 
 ## 未執行（需人工/正式環境，見 MANUAL_SETUP.md）
@@ -131,7 +151,7 @@
 ```bash
 npm install
 npm run lint && npm run typecheck     # 靜態檢查
-npm run test                          # 89 unit/整合測試
+npm run test                          # 90 unit/整合測試
 npm run build                         #  production build
 npx playwright install chromium       # 首次
 npm run test:e2e                      # 31 E2E（CI 驗證通過；+1 desktop-only 項在 mobile 略過）

@@ -19,7 +19,7 @@
   伺服器權威模擬、視野過濾快照、一次性票證、Origin allowlist、
   建立限流、全域房間上限（CoordinatorDO）、閒置清理、30s 重連寬限
 - Firebase 前端（選用）：匿名登入、隨機中文暱稱、雲端存檔/戰績（全部可降級）
-- 測試：89 unit/整合測試（含 miniflare 伺服器整合）+ 31 Playwright E2E（CI 驗證通過，2026-12-10）
+- 測試：90 unit/整合測試（含 miniflare 伺服器整合）+ 31 Playwright E2E（CI 驗證通過，2026-12-10）
 - 文件：README、ARCHITECTURE、GAME_DESIGN、DEPLOYMENT、MANUAL_SETUP、
   TEST_REPORT、DECISIONS、PROGRESS、AGENTS、CHANGELOG
 - CI：GitHub Actions（lint/typecheck/test/build）+ GitHub Pages 部署 workflow
@@ -62,6 +62,19 @@
   canvas 右下角約 68px，蓋住地圖中央 → 拿掉 safe-area 偏移、改貼角 8px
   （canvas 本身已在 safe-area 內，橫向留白遠大於 safe-area）；對齊測試加驗
   按鈕貼角（2026-12-10，玩家實測回報）
+- 線上房間建立後顯示「⚠️ 非法訊息」：客戶端 WebSocket `join` 訊息送了空暱稱
+  `name: ''`，伺服器 `sanitizeClientMessage` 要求暱稱 1–16 字而拒絕 →
+  客戶端記住建立／加入房間時用的同一暱稱，WS join 改送該暱稱（未設定時現取
+  隨機暱稱兜底）；補 join 暱稱驗證單測（2026-12-10，玩家區網實測回報）
+- 線上加入房間列跑版：`#online-join` 以 `left: 50% + translateX(-50%)`
+  置中，fixed flex 容器寬度被壓到半個 viewport，加入按鈕被擠成窄長直條、
+  文字一字一行；且 `top: 38%` 是 viewport 百分比，對不上 letterbox 後的
+  canvas，輸入框蓋住玩家名單 → 加入列改由 `positionJoinRow()` 依 canvas
+  顯示框定位（列寬 min(560, canvas 寬 × 0.92)、中心對遊戲 y 250），輸入框
+  `flex: 1`、按鈕 `white-space: nowrap + flex-shrink: 0`；進房間後隱藏加入列；
+  另修房主按鈕重疊（開始遊戲 y height-66 與返回 y height-60 僅差 6px，
+  52px 高按鈕完全重疊 → 換地圖上移至 height-196、開始遊戲至 height-130）
+  （2026-12-10，玩家實測回報）
 - 被感染玩家缺少持續提示：感染 toast 淡出後看不到自己已轉警察 →
   HUD 新增持續性角色狀態列（感染/合作模式，結算時清除），並補 E2E
   驗證被捕→感染→HUD 轉警察且持續顯示（2026-12-10）

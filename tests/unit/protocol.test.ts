@@ -61,6 +61,14 @@ describe('協定與安全', () => {
     expect(bad).toBeNull();
   });
 
+  it('sanitizeClientMessage：join 需 1–16 字暱稱，空暱稱拒絕（見 DECISIONS D021）', () => {
+    const base = { t: 'join', v: PROTOCOL_VERSION, code: 'A1B2C3', ticket: 'x'.repeat(16) };
+    // 客戶端曾送 name:''，伺服器回「非法訊息」；此測試鎖住該驗證。
+    expect(sanitizeClientMessage({ ...base, name: '' })).toBeNull();
+    expect(sanitizeClientMessage({ ...base, name: '快樂小貓' })).not.toBeNull();
+    expect(sanitizeClientMessage({ ...base, name: 'x'.repeat(17) })).toBeNull();
+  });
+
   it('訊息大小限制：>4KB 拒絕', () => {
     expect(withinSizeLimit(MAX_MSG_BYTES)).toBe(true);
     expect(withinSizeLimit(MAX_MSG_BYTES + 1)).toBe(false);

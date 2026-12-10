@@ -16,6 +16,7 @@ export class OnlineScene extends Phaser.Scene {
   private statusText: Phaser.GameObjects.Text | null = null;
   private rosterText: Phaser.GameObjects.Text | null = null;
   private inputCode: HTMLInputElement | null = null;
+  private joinCleanup: (() => void) | null = null;
   private selectedMap: string = 'amusement';
 
   constructor() {
@@ -60,6 +61,17 @@ export class OnlineScene extends Phaser.Scene {
       else this.setStatus('請輸入 6 位房間代碼');
     });
 
+    // 加入列是 DOM 元素：依 canvas 顯示框定位（遊戲 y 250，見 DECISIONS D022），
+    // 旋轉/縮放時重對；離開場景時移除監聽。
+    this.positionJoinRow();
+    const onResize = (): void => this.positionJoinRow();
+    window.addEventListener('resize', onResize);
+    window.addEventListener('orientationchange', onResize);
+    this.joinCleanup = () => {
+      window.removeEventListener('resize', onResize);
+      window.removeEventListener('orientationchange', onResize);
+    };
+
     makeButton({
       scene: this,
       x: width / 2,
@@ -95,6 +107,26 @@ export class OnlineScene extends Phaser.Scene {
 
   private setStatus(msg: string): void {
     this.statusText?.setText(msg);
+  }
+
+  /**
+   * 把 #online-join 對齊 canvas 顯示框：列寬取 min(560, canvas 寬 × 0.92)，
+   * 水平置中於 canvas，垂直中心對在遊戲 y 250（建立按鈕 y 160 下方、
+   * 玩家名單上方）。不用 CSS top:38%／left:50% 定位，因為 viewport 百分比
+   * 對不上 letterbox 後的 canvas，且 left:50% + translateX(-50%) 會把
+   * fixed flex 容器的寬度壓到半個 viewport，加入按鈕被擠成直排。
+   */
+  private positionJoinRow(): void {
+    const wrap = document.getElementById('online-join');
+    const canvas = document.querySelector('#game-container canvas');
+    if (!wrap || !canvas) return;
+    const r = canvas.getBoundingClientRect();
+    const scale = r.height / 640;
+    const rowWidth = Math.min(560, r.width * 0.92);
+    wrap.style.width = `${rowWidth}px`;
+    wrap.style.left = `${r.left + (r.width - rowWidth) / 2}px`;
+    wrap.style.top = `${r.top + 250 * scale}px`;
+    wrap.style.transform = 'translateY(-50%)';
   }
 
   private async createRoom(): Promise<void> {
@@ -148,6 +180,9 @@ export class OnlineScene extends Phaser.Scene {
 
   private onLobby(lobby: LobbyInfo): void {
     this.code = lobby.code;
+    // 已進房間，加入列不再需要：隱藏，避免蓋住玩家名單（名單置中於 y 290，
+    // 與加入列重疊，見 DECISIONS D022）。
+    document.getElementById('online-join')?.style.setProperty('display', 'none');
     const you = lobby.players.find((p) => p.id === this.client.getPlayerId());
     const names = lobby.players.map((p) => `${p.name}${p.ready ? ' ✅' : ''}${p.id === lobby.hostId ? ' 👑' : ''}`).join('\n');
     const mapName = MAPS[lobby.mapId as keyof typeof MAPS]?.name ?? lobby.mapId;
@@ -173,7 +208,7 @@ export class OnlineScene extends Phaser.Scene {
     this.hostSwitch = makeButton({
       scene: this,
       x: width / 2,
-      y: height - 130,
+      y: height - 196,
       label: `🗺️ 換地圖：${MAPS[this.selectedMap as keyof typeof MAPS]?.name ?? this.selectedMap}`,
       color: 0x8338ec,
       width: 280,
@@ -188,7 +223,7 @@ export class OnlineScene extends Phaser.Scene {
     makeButton({
       scene: this,
       x: width / 2,
-      y: height - 66,
+      y: height - 130,
       label: '🚀 開始遊戲（至少 2 人）',
       color: 0x2a9d8f,
       width: 280,
@@ -199,12 +234,16 @@ export class OnlineScene extends Phaser.Scene {
   }
 
   private leave(): void {
+    this.joinCleanup?.();
+    this.joinCleanup = null;
     this.client.dispose();
     document.getElementById('online-join')?.remove();
     this.scene.start('menu');
   }
 
   shutdown(): void {
+    this.joinCleanup?.();
+    this.joinCleanup = null;
     document.getElementById('online-join')?.remove();
   }
 }

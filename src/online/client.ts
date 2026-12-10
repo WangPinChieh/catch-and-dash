@@ -26,6 +26,7 @@ export class OnlineClient {
   private ws: WebSocket | null = null;
   private wsBase = '';
   private code = '';
+  private name = '';
   private ticket = '';
   private playerId = '';
   private callbacks: OnlineCallbacks = {};
@@ -65,6 +66,7 @@ export class OnlineClient {
 
   async createRoom(name?: string): Promise<{ code: string }> {
     const nick = name?.trim() || randomNickname();
+    this.name = nick;
     const res = await this.post('/room/create', { name: nick });
     this.code = res.code as string;
     this.playerId = res.playerId as string;
@@ -75,6 +77,7 @@ export class OnlineClient {
 
   async joinRoom(code: string, name?: string): Promise<{ code: string }> {
     const nick = name?.trim() || randomNickname();
+    this.name = nick;
     const res = await this.post('/room/join', { code: code.toUpperCase(), name: nick });
     this.code = (res.code as string) ?? code.toUpperCase();
     this.playerId = res.playerId as string;
@@ -117,7 +120,10 @@ export class OnlineClient {
       this.reconnectAttempts = 0;
       this.lastDisconnectAt = 0;
       this.setStatus('connected');
-      this.send({ t: 'join', v: PROTOCOL_VERSION, code: this.code, name: '', ticket: this.ticket });
+      // 伺服器 join 驗證要求 1–16 字暱稱（sanitizeClientMessage）；送空字串會被
+      // 拒絕並回傳「非法訊息」（見 DECISIONS D021）。暱稱取自建立/加入房間時
+      // 已用過的同一名字；若未設定則現取一個隨機暱稱，保證永遠合法。
+      this.send({ t: 'join', v: PROTOCOL_VERSION, code: this.code, name: this.name || randomNickname(), ticket: this.ticket });
     };
     ws.onmessage = (ev) => this.handleMessage(ev.data as string);
     ws.onclose = () => {

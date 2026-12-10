@@ -15,7 +15,7 @@
 
 - `npx tsc --noEmit`（前端 + server）✅
 - `npx eslint .` ✅ 0 errors
-- `npx vitest run` ✅ 89 tests / 12 files（2026-12-10；感染 HUD 修復後重跑無破壞）
+- `npx vitest run` ✅ 90 tests / 12 files（2026-12-10；join 暱稱驗證單測新增後重跑無破壞）
 - `npx playwright test` ✅ 27 tests（desktop 14 + mobile 13；感染 HUD 項僅桌面執行，
   mobile 略過 1 項）。修復 goTo/BootScene 競態後曾 retries=0 連續 10 次通過；
   再新增第二局逃生點與觸控浮動搖桿回歸項後，retries=0 連續 2 次全量通過
@@ -29,7 +29,12 @@
   （兩專案各一，共 +2），CI 驗證通過（run 48510076102，2026-12-10），總計
   31 passed + 1 skipped
 - 動作按鈕貼角調整：拿掉 safe-area 偏移、改貼 canvas 右下角 8px，對齊測試
-  加驗按鈕貼角，待 CI 驗證（2026-12-10，玩家實測回報）
+  加驗按鈕貼角，CI 驗證通過（run 48512754793，2026-12-10），31 passed + 1 skipped
+- 玩家區網實測回報線上房間「非法訊息」與加入列跑版：WS join 送空暱稱被伺服器
+  拒絕 → 客戶端改送建立／加入房間時的暱稱（補 join 暱稱驗證單測）；加入列改由
+  positionJoinRow() 依 canvas 顯示框定位、進房後隱藏；另修房主按鈕重疊
+  （開始遊戲與返回僅差 6px → 換地圖 height-196、開始遊戲 height-130），
+  待 CI 驗證與玩家手機實測驗收（2026-12-10）
 - `npm run build` ✅（gzip ~360KB；拆分評估見下方評估記錄）
 
 ## 成本估算（設計值，非實測帳單）
