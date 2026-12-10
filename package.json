@@ -5,7 +5,7 @@
   "type": "module",
   "description": "Catch & Dash — 兒童向 2D 俯視角追逐遊戲（警察抓小偷）",
   "scripts": {
-    "dev": "vite",
+    "dev": "vite --host 0.0.0.0",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
     "lint": "eslint .",
