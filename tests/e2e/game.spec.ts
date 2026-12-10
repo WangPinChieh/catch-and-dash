@@ -57,17 +57,26 @@ test.describe('Catch & Dash E2E', () => {
     await page.waitForFunction(() => window.__catchDash?.gameState() !== null, undefined, { timeout: 10_000 });
     const before = await page.evaluate(() => window.__catchDash?.gameState());
     expect(before?.mode).toBe('thief');
-    // 倒數中
+    // 等倒數結束、場景可操作
+    await page.waitForFunction(() => window.__catchDash?.sceneKey() === 'game', undefined, { timeout: 10_000 });
     await page.waitForFunction(() => (window.__catchDash?.gameState()?.countdown ?? 1) <= 0, undefined, { timeout: 15_000 });
+    // 先點擊 canvas 空白處取得焦點（頭瀏覽器首次按鍵可能被吞），
+    // 再送按鍵；若角色沒有移動放開重按，確保 retries=0 下穩定通過
+    await page.locator('canvas').click({ position: { x: 10, y: 10 } });
     const startPos = await page.evaluate(() => window.__catchDash?.gameState());
-    // 按住 D 鍵向右移動
-    await page.keyboard.down('d');
-    await page.waitForTimeout(800);
-    await page.keyboard.up('d');
-    const endPos = await page.evaluate(() => window.__catchDash?.gameState());
-    expect(endPos?.x).not.toBeNull();
     expect(startPos?.x).not.toBeNull();
-    expect(Math.abs((endPos?.x ?? 0) - (startPos?.x ?? 0)) + Math.abs((endPos?.y ?? 0) - (startPos?.y ?? 0))).toBeGreaterThan(1);
+    let moved = false;
+    for (let attempt = 0; attempt < 3 && !moved; attempt++) {
+      // 按住 D 鍵向右移動
+      await page.keyboard.down('d');
+      await page.waitForTimeout(600);
+      await page.keyboard.up('d');
+      const endPos = await page.evaluate(() => window.__catchDash?.gameState());
+      const delta =
+        Math.abs((endPos?.x ?? 0) - (startPos?.x ?? 0)) + Math.abs((endPos?.y ?? 0) - (startPos?.y ?? 0));
+      if (delta > 1) moved = true;
+    }
+    expect(moved).toBe(true);
   });
 
   test('ESC 暫停與繼續', async ({ page }) => {
