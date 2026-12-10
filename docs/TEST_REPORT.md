@@ -173,8 +173,9 @@
     statusText／房間代碼），已 dispose 的客戶端換新（`OnlineClient` 增加
     公開 `isDisposed`）；`shutdown()` 亦清除上述顯示欄位。
     驗證：lint、typecheck、Vitest 90/90、build、server tsc 皆通過；線上場景
-    重進無 E2E（需 VITE_WS_URL 與本機 Worker，CI 無此環境），待玩家手機
-    實測驗收。
+    重進無 E2E（需 VITE_WS_URL 與本機 Worker，CI 無此環境）；CI 驗證通過
+    （run 48542597024，2026-12-10；check + e2e 皆 success，90 單元測試、
+    E2E 31 passed + 1 skipped），待玩家手機實測驗收。
 23. **對戰中斷線後回不來，遊戲不開始／不能動**（2026-12-10，玩家區網雙機
     實測回報）：手機切換 App、鎖屏會斷開 WebSocket，但重連流程兩處都壞掉——
     (1) 客戶端 `scheduleReconnect` 的 `/room/join` 重連請求沒帶 `name`，

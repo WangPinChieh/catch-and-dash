@@ -47,7 +47,8 @@
   `hostSwitch` 欄位留著已銷毀按鈕的參照，`showHostControls()` 直接返回不重建；
   另 `leave()` 會 dispose 客戶端，重進後連不上線 → `create()` 重進一律歸零
   （hostSwitch／rosterText／statusText／房間代碼），已 dispose 的客戶端換新，
-  待 CI 驗證與玩家手機實測驗收（2026-12-10）
+  CI 驗證通過（run 48542597024，2026-12-10；check + e2e 皆 success，
+  90 單元測試、E2E 31 passed + 1 skipped），待玩家手機實測驗收（2026-12-10）
 - 玩家區網雙機實測回報遊戲不開始、不能動：手機切換 App、鎖屏斷開 WebSocket
   後重連兩處都壞掉——客戶端重連請求沒帶暱稱（400 bad_name）、伺服器對戰
   進行中一律拒絕重連（409 playing）→ 客戶端重連帶上已存暱稱、伺服器以
