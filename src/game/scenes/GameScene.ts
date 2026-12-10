@@ -55,6 +55,7 @@ export class GameScene extends Phaser.Scene {
   private hudItem: Phaser.GameObjects.Text | null = null;
   private hudDash: Phaser.GameObjects.Text | null = null;
   private hudScore: Phaser.GameObjects.Text | null = null;
+  private hudRole: Phaser.GameObjects.Text | null = null;
   private overlay: Phaser.GameObjects.Container | null = null;
 
   private keys!: {
@@ -252,6 +253,7 @@ export class GameScene extends Phaser.Scene {
     this.hudStars = this.ui(this.add.text(20, 16, '', style).setDepth(100));
     this.hudItem = this.ui(this.add.text(w - 20, 16, '', { ...style, fontSize: '24px' }).setOrigin(1, 0).setDepth(100));
     this.hudDash = this.ui(this.add.text(20, 48, '', { ...style, fontSize: '15px', color: '#ffd166' }).setDepth(100));
+    this.hudRole = this.ui(this.add.text(20, 72, '', { ...style, fontSize: '15px', color: '#a8dadc' }).setDepth(100));
     if (this.mode === 'survival') {
       this.hudScore = this.ui(this.add.text(w / 2, 56, '', { ...style, fontSize: '16px', color: '#95d5b2' }).setOrigin(0.5).setDepth(100));
     }
@@ -425,6 +427,7 @@ export class GameScene extends Phaser.Scene {
       this.hudStars?.setText(`⭐ ${me?.stars ?? 0} / 5`);
       this.hudItem?.setText(me?.item ? ({ banana: '🍌', bubble: '🫧', shoes: '👟' } as Record<string, string>)[me.item] ?? '' : '');
       this.hudDash?.setText(me?.dashing ? '💨 衝刺中！' : '');
+      this.setRoleHud(me?.team ?? null, me?.escaped ?? false, me?.inJail ?? false);
     }
   }
 
@@ -642,6 +645,23 @@ export class GameScene extends Phaser.Scene {
     }
   }
 
+  /**
+   * 持續性角色狀態提示：感染／合作模式顯示本地玩家目前隊伍與狀態
+   * （感染轉警察、救援、逃脫時同步更新）；其他模式不顯示。結算時清除。
+   */
+  private setRoleHud(team: 'thief' | 'police' | null, escaped: boolean, inJail: boolean): void {
+    if (!this.hudRole) return;
+    if (this.mode === 'infection' && team) {
+      this.hudRole.setText(team === 'police' ? '👮 你現在是警察！' : '🦊 你是小偷');
+    } else if (this.mode === 'coop' && team) {
+      this.hudRole.setText(
+        escaped ? '🎉 你已逃脫！' : inJail ? '🔒 你在監牢中，等隊友來救援' : '🤝 你是小偷',
+      );
+    } else {
+      this.hudRole.setText('');
+    }
+  }
+
   private updateHud(): void {
     const sim = this.sim;
     if (!sim) return;
@@ -657,6 +677,7 @@ export class GameScene extends Phaser.Scene {
     if (this.mode === 'survival' && this.hudScore) {
       this.hudScore.setText(`分數：${sim.score}`);
     }
+    this.setRoleHud(local?.team ?? null, local?.escaped ?? false, local?.inJail ?? false);
     // 任一小偷集星達門檻 → 點亮逃生點
     const thiefStars = Math.max(0, ...sim.actors.filter((a) => a.team === 'thief').map((a) => a.stars));
     if (thiefStars >= sim.config.starsToEscape) this.unlockEscape();
@@ -665,12 +686,13 @@ export class GameScene extends Phaser.Scene {
   // ---------- 暫停與結算 ----------
 
   /** E2E 測試用：公開最小對戰狀態。 */
-  debugState(): { mode: GameMode; status: string | null; x: number | null; y: number | null; countdown: number; paused: boolean; stars: number | null; escapeUnlocked: boolean } | null {
+  debugState(): { mode: GameMode; status: string | null; x: number | null; y: number | null; countdown: number; paused: boolean; stars: number | null; escapeUnlocked: boolean; role: string } | null {
     if (!this.sim) return null;
     const local = this.sim.getActor(this.localId);
     return {
       mode: this.mode,
       status: this.sim.status,
+      role: this.hudRole?.text ?? '',
       x: local?.x ?? null,
       y: local?.y ?? null,
       countdown: this.countdown,
@@ -849,6 +871,7 @@ export class GameScene extends Phaser.Scene {
     const { width, height } = this.scale;
     const w = width;
     const h = height;
+    this.hudRole?.setText(''); // 結算時清除角色狀態提示
     const container = this.add.container(0, 0).setDepth(400);
     container.setName('result');
     const panel = makePanel(this, w / 2, h / 2, 500, 360);

@@ -15,8 +15,10 @@
 
 - `npx tsc --noEmit`（前端 + server）✅
 - `npx eslint .` ✅ 0 errors
-- `npx vitest run` ✅ 89 tests / 12 files（2026-12-10）
-- `npx playwright test` ✅ 20 tests（10 × desktop/mobile，retries=0 連續 3 次通過）
+- `npx vitest run` ✅ 89 tests / 12 files（2026-12-10；感染 HUD 修復後重跑無破壞）
+- `npx playwright test` ✅ 21 tests（desktop 11 + mobile 10；感染 HUD 項僅桌面執行，
+  mobile 略過 1 項）。原 20 項曾 retries=0 連續 3 次通過；新增感染 HUD 項
+  `--retries=0` 通過，全量 21 passed + 1 skipped（2026-12-10）
 - `npm run build` ✅（gzip ~360KB；拆分評估見下方評估記錄）
 
 ## 成本估算（設計值，非實測帳單）
@@ -46,6 +48,10 @@
 - ~~頭瀏覽器 E2E 首次按鍵偶爾被吞~~（2026-12-10 修復）：移動測試改為
   等待 `sceneKey()==='game'` 與倒數結束、先點擊 canvas 取得焦點、
   無移動則放開重按（最多 3 次）；`--retries=0` 連續 3 次全通過。
+- ~~被感染玩家缺少持續提示~~（2026-12-10 修復，PI_FOLLOWUP_NITS 第 3 項）：
+  感染 toast 淡出後玩家看不到自己已轉警察 → HUD 左側新增持續性角色狀態
+  列（感染模式顯示現在隊伍、合作模式顯示監牢/逃脫狀態，結算時清除），
+  並以新增 E2E 項實際驗證「被逮捕→感染→HUD 轉警察且持續顯示」。
 
 ## 評估記錄：Phaser bundle dynamic import 拆分（2026-12-10）
 

@@ -10,7 +10,7 @@ interface CatchDash {
   version: number;
   sceneKey(): string | null;
   goTo(key: string, data?: object): void;
-  gameState(): { mode: string; status: string | null; x: number | null; y: number | null; countdown: number; paused: boolean; stars: number | null; escapeUnlocked: boolean } | null;
+  gameState(): { mode: string; status: string | null; x: number | null; y: number | null; countdown: number; paused: boolean; stars: number | null; escapeUnlocked: boolean; role: string } | null;
   grantStars(n: number): void;
 }
 
@@ -169,6 +169,57 @@ test.describe('Catch & Dash E2E', () => {
     expect(fill).toBeGreaterThan(0.9);
     // 維持 960:640 比例
     expect(size.w / size.h).toBeCloseTo(960 / 640, 1);
+  });
+
+  test('感染模式 HUD 持續顯示本地角色狀態（被感染轉警察）', async ({ page }, testInfo) => {
+    // 感染模式正式對戰需線上伺服器，此處用除錯 hook 以離線模擬驗證 HUD 狀態列邏輯；
+    // 僅桌面專案執行（行動版觸控控件 DOM 可能疊在 canvas 上影響點擊）。
+    test.skip(testInfo.project.name !== 'desktop', '感染模式狀態列僅於桌面專案驗證');
+    await loadGame(page);
+    await page.evaluate(() =>
+      window.__catchDash?.goTo('game', { mode: 'infection', mapId: 'amusement', difficulty: 'easy' }),
+    );
+    await page.waitForFunction(() => window.__catchDash?.gameState()?.countdown !== undefined, undefined, { timeout: 10_000 });
+    await page.waitForFunction(() => (window.__catchDash?.gameState()?.countdown ?? 1) <= 0, undefined, { timeout: 15_000 });
+    await page.locator('canvas').click({ position: { x: 10, y: 400 } });
+    // 感染模式下本地玩家初始為小偷：HUD 應顯示持續性角色提示
+    await expect
+      .poll(() => page.evaluate(() => window.__catchDash?.gameState()?.role), { timeout: 5_000 })
+      .toBe('🦊 你是小偷');
+    // 出生點由種子隨機分配；依序巡遊 amusement 地圖三個警察出生點中心
+    // （皆在無牆走廊上）→ 無論警察在哪個出生點，本地小偷都會被逮捕並感染轉隊
+    const waypoints: Array<[number, number]> = [
+      [720, 80], // 警察出生點 (22,2)
+      [400, 48], // 警察出生點 (12,1)
+      [80, 48],
+      [80, 464], // 警察出生點 (2,14)
+    ];
+    let flipped = false;
+    outer:
+    for (const [wx, wy] of waypoints) {
+      for (let i = 0; i < 60; i++) {
+        const s = await page.evaluate(() => window.__catchDash?.gameState());
+        if (!s) break outer;
+        if (s.role === '👮 你現在是警察！') {
+          flipped = true;
+          break outer;
+        }
+        if (s.x === null || s.y === null) break;
+        const dx = wx - s.x;
+        const dy = wy - s.y;
+        if (Math.hypot(dx, dy) < 26) break;
+        const keys: string[] = [];
+        if (Math.abs(dx) > 8) keys.push(dx > 0 ? 'd' : 'a');
+        if (Math.abs(dy) > 8) keys.push(dy > 0 ? 's' : 'w');
+        for (const k of keys) await page.keyboard.down(k);
+        await page.waitForTimeout(200);
+        for (const k of keys) await page.keyboard.up(k);
+      }
+    }
+    expect(flipped, '巡遊警察出生點內應被逮捕並感染轉隊').toBe(true);
+    // toast 淡出後（2.5 秒）角色提示仍持續顯示
+    await page.waitForTimeout(2500);
+    await expect(page.evaluate(() => window.__catchDash?.gameState()?.role)).resolves.toBe('👮 你現在是警察！');
   });
 
   test('重新載入後存檔保留（localStorage）', async ({ page }) => {
