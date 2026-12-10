@@ -176,8 +176,12 @@ export class Simulation {
     this.timeRemaining = Math.max(0, this.timeRemaining - dt);
 
     for (const actor of this.actors) {
-      const input = this.inputs.get(actor.id) ?? EMPTY_INPUT;
-      this.applyInput(actor, input, dt);
+      // 輸入與 AI 不可同時驅動同一角色：任何由 AI 驅動的角色（包含感染後
+      // 轉為 policeAI 的人類玩家）一律跳過人類輸入，明確交由 AI 接管。
+      if (!actor.ai) {
+        const input = this.inputs.get(actor.id) ?? EMPTY_INPUT;
+        this.applyInput(actor, input, dt);
+      }
       if (actor.ai && !actor.caught && !actor.escaped) {
         updateAI(this, actor, dt);
       }
@@ -452,6 +456,12 @@ export class Simulation {
         searchTimer: 0,
         patrolTarget: null,
       };
+      // 明確轉為 AI 警察：丟棄其殘留的人類輸入，step() 亦會跳過 AI 角色的輸入，
+      // 確保不會同時被人類輸入與 AI 兩邊驅動（UI 可據 isHuman/infected 事件接手顯示）。
+      this.inputs.delete(thief.id);
+      thief.moveX = 0;
+      thief.moveY = 0;
+      thief.dashRequested = false;
       thief.stars = 0;
       return;
     }

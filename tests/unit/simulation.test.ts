@@ -221,6 +221,214 @@ describe('Simulation 核心邏輯', () => {
     expect(sim.winner).toBe('police');
   });
 
+  it('感染模式：時間耗盡仍有小偷 => 小偷胜', () => {
+    const sim = makeSim({
+      mode: 'infection',
+      durationSec: 1,
+      actors: [
+        { id: 'p1', name: 'T1', team: 'thief', isHuman: true },
+        { id: 'p2', name: 'T2', team: 'thief', isHuman: true },
+        { id: 'p3', name: 'P', team: 'police', isHuman: true },
+      ],
+    });
+    // 把警察移遠，避免時間到前被抓光
+    const police = sim.getActor('p3');
+    if (police) {
+      police.x = TILE * (sim.map.cols - 1.5);
+      police.y = TILE * 1.5;
+    }
+    for (let i = 0; i < 120 && sim.status === 'playing'; i++) sim.step(1 / 60);
+    expect(sim.timeRemaining).toBe(0);
+    expect(sim.status).toBe('ended');
+    expect(sim.winner).toBe('thief');
+    expect(sim.actors.filter((a) => a.team === 'thief').length).toBeGreaterThan(0);
+  });
+
+  it('感染模式：人類小偷被感染後明確轉為 AI 警察，人類輸入不再驅動（不可兩邊同時驅動）', () => {
+    const sim = makeSim({
+      mode: 'infection',
+      actors: [
+        { id: 'p1', name: 'T1', team: 'thief', isHuman: true },
+        { id: 'p2', name: 'T2', team: 'thief', isHuman: true },
+        { id: 'p3', name: 'P', team: 'police', isHuman: true },
+      ],
+    });
+    const thief = sim.getActor('p1');
+    const police = sim.getActor('p3');
+    if (!thief || !police) return;
+    // 逮捕人類小偷 p1（p2 仍為小偷，局勢繼續）
+    police.x = thief.x + 1;
+    police.y = thief.y;
+    sim.step(1 / 60);
+    expect(thief.team).toBe('police');
+    expect(thief.ai?.kind).toBe('policeAI');
+    expect(sim.status).toBe('playing');
+    // 被感染後仍送移動＋衝刺輸入：應被忽略（明確由 AI 接管）
+    sim.setInput('p1', { moveX: 1, moveY: 0, dash: true, useItem: false });
+    sim.step(1 / 60);
+    expect(thief.dashTimer).toBe(0);
+    expect(thief.dashCooldown).toBe(0);
+  });
+
+  it('经典模式：所有小偷被抓 => 警察胜', () => {
+    const sim = makeSim({
+      mode: 'classic',
+      actors: [
+        { id: 'p1', name: 'T1', team: 'thief', isHuman: true },
+        { id: 'p2', name: 'T2', team: 'thief', isHuman: true },
+        { id: 'p3', name: 'P', team: 'police', isHuman: true },
+      ],
+    });
+    const [t1, t2, police] = [sim.getActor('p1'), sim.getActor('p2'), sim.getActor('p3')];
+    if (!t1 || !t2 || !police) return;
+    police.x = t1.x + 1;
+    police.y = t1.y;
+    sim.step(1 / 60);
+    expect(t1.caught).toBe(true);
+    expect(sim.status).toBe('playing');
+    police.x = t2.x + 1;
+    police.y = t2.y;
+    sim.step(1 / 60);
+    expect(t2.caught).toBe(true);
+    expect(sim.status).toBe('ended');
+    expect(sim.winner).toBe('police');
+  });
+
+  it('合作模式：被抓進監牢（inJail）且定位在監牢、局勢繼續', () => {
+    const sim = makeSim({
+      mode: 'coop',
+      actors: [
+        { id: 'p1', name: 'T1', team: 'thief', isHuman: true },
+        { id: 'p2', name: 'T2', team: 'thief', isHuman: true },
+        { id: 'p3', name: 'P', team: 'police', isHuman: true },
+      ],
+    });
+    const thief = sim.getActor('p1');
+    const police = sim.getActor('p3');
+    if (!thief || !police || !sim.map.jail) return;
+    police.x = thief.x + 1;
+    police.y = thief.y;
+    sim.drainEvents();
+    sim.step(1 / 60);
+    expect(thief.caught).toBe(true);
+    expect(thief.inJail).toBe(true);
+    expect(thief.x).toBe((sim.map.jail.x + 0.5) * TILE);
+    expect(thief.y).toBe((sim.map.jail.y + 0.5) * TILE);
+    expect(sim.drainEvents().some((e) => e.type === 'caught')).toBe(true);
+    // 還有隊友未被抓，局勢繼續
+    expect(sim.status).toBe('playing');
+  });
+
+  it('合作模式：隊友碰触監牢 => rescued 事件、2.5 秒無敵、回到監牢位置', () => {
+    const sim = makeSim({
+      mode: 'coop',
+      actors: [
+        { id: 'p1', name: 'T1', team: 'thief', isHuman: true },
+        { id: 'p2', name: 'T2', team: 'thief', isHuman: true },
+        { id: 'p3', name: 'P', team: 'police', isHuman: true },
+      ],
+    });
+    const [t1, t2, police] = [sim.getActor('p1'), sim.getActor('p2'), sim.getActor('p3')];
+    if (!t1 || !t2 || !police || !sim.map.jail) return;
+    // 先逮捕 t1
+    police.x = t1.x + 1;
+    police.y = t1.y;
+    sim.step(1 / 60);
+    expect(t1.inJail).toBe(true);
+    // 警察移遠、隊友碰触監牢
+    police.x = TILE * 1.5;
+    police.y = TILE * 1.5;
+    t2.x = (sim.map.jail.x + 0.5) * TILE;
+    t2.y = (sim.map.jail.y + 0.5) * TILE;
+    sim.drainEvents();
+    sim.step(1 / 60);
+    expect(t1.inJail).toBe(false);
+    expect(t1.caught).toBe(false);
+    expect(t1.invulnTimer).toBe(2.5);
+    expect(t1.x).toBe((sim.map.jail.x + 0.5) * TILE);
+    expect(t1.y).toBe((sim.map.jail.y + 0.5) * TILE);
+    expect(sim.drainEvents().some((e) => e.type === 'rescued' && e.actorId === 'p1')).toBe(true);
+  });
+
+  it('合作模式：救援後無敵期間不會立刻再被逮捕，無敵結束可再被抓', () => {
+    const sim = makeSim({
+      mode: 'coop',
+      actors: [
+        { id: 'p1', name: 'T1', team: 'thief', isHuman: true },
+        { id: 'p2', name: 'T2', team: 'thief', isHuman: true },
+        { id: 'p3', name: 'P', team: 'police', isHuman: true },
+      ],
+    });
+    const [t1, police] = [sim.getActor('p1'), sim.getActor('p3')];
+    if (!t1 || !police || !sim.map.jail) return;
+    police.x = t1.x + 1;
+    police.y = t1.y;
+    sim.step(1 / 60);
+    const jx = (sim.map.jail.x + 0.5) * TILE;
+    const jy = (sim.map.jail.y + 0.5) * TILE;
+    t1.inJail = false;
+    t1.caught = false;
+    t1.invulnTimer = 2.5;
+    t1.x = jx;
+    t1.y = jy;
+    // 警察守在大監牢旁：無敵期間（2.5 秒）不會被逮捕
+    police.x = jx;
+    police.y = jy;
+    for (let i = 0; i < 60 * 2; i++) sim.step(1 / 60);
+    expect(t1.caught).toBe(false);
+    expect(t1.inJail).toBe(false);
+    // 無敵時間結束 => 可再被逮捕（重新進監牢）
+    for (let i = 0; i < 60 * 2; i++) sim.step(1 / 60);
+    expect(t1.caught).toBe(true);
+    expect(t1.inJail).toBe(true);
+  });
+
+  it('合作模式：被救援的小偷達星星數並抵達逃生點 => 小偷胜', () => {
+    const sim = makeSim({
+      mode: 'coop',
+      actors: [
+        { id: 'p1', name: 'T1', team: 'thief', isHuman: true },
+        { id: 'p2', name: 'T2', team: 'thief', isHuman: true },
+        { id: 'p3', name: 'P', team: 'police', isHuman: true },
+      ],
+    });
+    const [t1, police] = [sim.getActor('p1'), sim.getActor('p3')];
+    if (!t1 || !police || !sim.map.jail || !sim.escapePoint) return;
+    // 讓 t1 处于可救援狀態後直接模拟救援完成
+    t1.stars = sim.config.starsToEscape;
+    t1.invulnTimer = 0;
+    t1.x = (sim.escapePoint.x + 0.5) * TILE;
+    t1.y = (sim.escapePoint.y + 0.5) * TILE;
+    police.x = TILE * 1.5;
+    police.y = TILE * 1.5;
+    sim.step(1 / 60);
+    expect(t1.escaped).toBe(true);
+    expect(sim.status).toBe('ended');
+    expect(sim.winner).toBe('thief');
+  });
+
+  it('合作模式：時間耗盡且无人逃脫 => 警察胜', () => {
+    const sim = makeSim({
+      mode: 'coop',
+      durationSec: 1,
+      actors: [
+        { id: 'p1', name: 'T1', team: 'thief', isHuman: true },
+        { id: 'p2', name: 'P', team: 'police', isHuman: true },
+      ],
+    });
+    const thief = sim.getActor('p1');
+    const police = sim.getActor('p2');
+    if (!thief || !police) return;
+    // 彼此远离，避免时间结束前发生逮捕/逃生
+    thief.x = TILE * 1.5;
+    thief.y = TILE * (sim.map.rows - 1.5);
+    police.x = TILE * (sim.map.cols - 1.5);
+    police.y = TILE * 1.5;
+    for (let i = 0; i < 120 && sim.status === 'playing'; i++) sim.step(1 / 60);
+    expect(sim.status).toBe('ended');
+    expect(sim.winner).toBe('police');
+  });
+
   it('视野：墙后看不到、草叢近距离才暴露', () => {
     const sim = makeSim({
       actors: [

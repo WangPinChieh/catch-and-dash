@@ -461,7 +461,7 @@ export class GameScene extends Phaser.Scene {
           break;
         case 'infected':
           sound.play('alert');
-          this.showToast('😈 被感染！你加入小偷的一方了！');
+          this.showToast(ev.actorId === this.localId ? '😈 被感染！你加入了警察的一方！' : '😈 有人被感染了！');
           break;
         case 'rescued':
           sound.play('escape');
