@@ -54,7 +54,8 @@
   進行中一律拒絕重連（409 playing）→ 客戶端重連帶上已存暱稱、伺服器以
   playerId 已在房間內判定為重連並放行、GameScene 斷線時顯示 toast 提示；
   本地 wrangler 雙客戶端實測驗證（舊版請求 400、新版 200 且同一 playerId、
-  新 WS 收到 joined 與快照），待 CI 驗證與玩家手機實測驗收（2026-12-10）
+  新 WS 收到 joined 與快照），CI 驗證通過（run 48544619476，2026-12-10；check + e2e 皆 success，
+  91 單元測試、E2E 31 passed + 1 skipped），待玩家手機實測驗收（2026-12-10）
 - `npm run build` ✅（gzip ~360KB；拆分評估見下方評估記錄）
 
 ## 成本估算（設計值，非實測帳單）

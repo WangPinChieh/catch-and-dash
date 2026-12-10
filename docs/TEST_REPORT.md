@@ -190,7 +190,8 @@
     409），Vitest 90 → 91；本地 wrangler dev 雙客戶端實測：開局後關閉房主 WS，
     舊版重連請求 400 bad_name、新版請求 200 且同一 playerId、新 WS 連線收到
     joined 與快照（17 個、無錯誤）；lint、typecheck、build、server tsc 皆通過。
-    對戰中斷線重連待玩家手機實測驗收。
+    CI 驗證通過（run 48544619476，2026-12-10；check + e2e 皆 success，91 單元測試、
+    E2E 31 passed + 1 skipped），待玩家手機實測驗收。
 
 
 ## 未執行（需人工/正式環境，見 MANUAL_SETUP.md）
