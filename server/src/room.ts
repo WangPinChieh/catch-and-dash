@@ -42,7 +42,11 @@ interface Conn {
 }
 
 const TICK = 1 / 60;
-const SUBSTEPS = Math.round(1 / 60 * SNAPSHOT_HZ); // 每次 loop 的固定步數
+// 每次 loop 的固定步數：loop 每 1/SNAPSHOT_HZ 秒跑一次，需補满 60/SNAPSHOT_HZ 個
+// 1/60 物理步（10Hz → 6 步）。之前誤寫 Math.round(1/60 * SNAPSHOT_HZ) = 0，
+// loopTick 的 for 迴圈一次都不跑，模擬永不推進：兩人都進遊戲場景但角色
+// 凍住、倒數不減，看起来像「遊戲沒辦法開始」。
+const SUBSTEPS = Math.max(1, Math.round(60 / SNAPSHOT_HZ));
 const ROOM_TTL_SEC = 24 * 3600;
 
 export class RoomDO {

@@ -2,12 +2,14 @@
  * 伺服器整合測試（miniflare 本機模擬 Cloudflare Workers + Durable Objects）。
  * 不需要任何雲端帳密，完全本機執行；驗證 HTTP API、房間建立/加入、
  * 速率限制、Origin 檢查、無效輸入拒絕等安全行為。
- * WebSocket 即時對戰的端到端驗證需正式部署（見 MANUAL_SETUP.md），
- * 但協定層（sanitize/大小限制/輸入 clamp）已由 unit 測試覆蓋。
+ * WebSocket 完整流程（建房→加入→開始→快照推進）以 miniflare 本機
+ * WS 連線驗證；正式部署後的雙機實測見 MANUAL_SETUP.md，協定層
+ * （sanitize/大小限制/輸入 clamp）已由 unit 測試覆蓋。
  */
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import { build } from 'esbuild';
 import { Miniflare } from 'miniflare';
+import { WebSocket } from 'ws';
 import path from 'node:path';
 
 let mf: Miniflare;
@@ -212,4 +214,97 @@ describe('Worker HTTP API（整合測試）', () => {
     expect(rejoinBody.playerId).toBe(hostId);
     expect(rejoinBody.ticket.length).toBeGreaterThanOrEqual(16);
   });
+});
+
+describe('WebSocket 完整流程（miniflare 本機 WS 連線）', () => {
+  /** 等 WS 收到符合條件的第一則訊息（逾時失敗）。 */
+  function waitFor(ws: WebSocket, pred: (m: Record<string, unknown>) => boolean, label: string, ms = 5000): Promise<Record<string, unknown>> {
+    return new Promise((resolve, reject) => {
+      const timer = setTimeout(() => {
+        ws.off('message', onMsg);
+        reject(new Error(`逾時：${label}`));
+      }, ms);
+      const onMsg = (raw: Buffer): void => {
+        const m = JSON.parse(raw.toString()) as Record<string, unknown>;
+        if (!pred(m)) return;
+        clearTimeout(timer);
+        ws.off('message', onMsg);
+        resolve(m);
+      };
+      ws.on('message', onMsg);
+    });
+  }
+
+  function openWs(url: URL, pathname: string, ticket: string): Promise<WebSocket> {
+    return new Promise((resolve, reject) => {
+      const ws = new WebSocket(`${url.protocol === 'https:' ? 'wss' : 'ws'}://${url.host}${pathname}?ticket=${encodeURIComponent(ticket)}`);
+      ws.once('open', () => resolve(ws));
+      ws.once('error', reject);
+    });
+  }
+
+  it('兩人加入後房主開始：大廳轉 playing、快照 tick 持續推進、倒數時間扣減', async () => {
+    //  Regression：SUBSTEPS 誤算為 0 時模擬永不 step，兩人進場景後角色凍住，
+    //  看起来像「遊戲沒辦法開始」（2026-12 實測發現）。
+    const create = await mf.dispatchFetch('http://local/room/create', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', 'cf-connecting-ip': '130.1.1.1' },
+      body: JSON.stringify({ name: '房主' }),
+    });
+    expect(create.status).toBe(200);
+    const host = (await create.json()) as { code: string; playerId: string; ticket: string };
+    const join = await mf.dispatchFetch('http://local/room/join', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', 'cf-connecting-ip': '130.1.1.2' },
+      body: JSON.stringify({ code: host.code, name: '客人' }),
+    });
+    expect(join.status).toBe(200);
+    const guest = (await join.json()) as { playerId: string; ticket: string };
+
+    const url = await mf.ready;
+    const hostWs = await openWs(url, `/ws/${host.code}`, host.ticket);
+    const guestWs = await openWs(url, `/ws/${host.code}`, guest.ticket);
+    try {
+      // 與真實客戶端一致：open 後立即送 join，伺服器回 joined 確認。
+      // （pairUp 在 handshake 完成前送的第一則訊息可能與 101 response 競爭而
+      // 丢失，正式客戶端靠自己的 join 拿到 joined，不受影響。）
+      hostWs.send(JSON.stringify({ t: 'join', v: 1, code: host.code, name: '房主', ticket: host.ticket }));
+      guestWs.send(JSON.stringify({ t: 'join', v: 1, code: host.code, name: '客人', ticket: guest.ticket }));
+      const hostJoined = (await waitFor(hostWs, (m) => m.t === 'joined', 'host joined')) as { youId: string };
+      await waitFor(guestWs, (m) => m.t === 'joined', 'guest joined');
+      expect(hostJoined.youId).toBe(host.playerId);
+
+      // 房主按開始：兩人皆收到 status 'playing' 的大廳 broadcasts
+      hostWs.send(JSON.stringify({ t: 'start', v: 1, mode: 'classic', mapId: 'amusement' }));
+      type LobbyMsg = { t: string; room: { status: string; players: unknown[] } };
+      type SnapMsg = { t: string; tick: number; time: number; actors: unknown[] };
+      const hostPlaying = (await waitFor(hostWs, (m) => (m as LobbyMsg).t === 'lobby' && (m as LobbyMsg).room.status === 'playing', 'host playing')) as LobbyMsg;
+      const guestPlaying = (await waitFor(guestWs, (m) => (m as LobbyMsg).t === 'lobby' && (m as LobbyMsg).room.status === 'playing', 'guest playing')) as LobbyMsg;
+      expect(hostPlaying.room.players).toHaveLength(2);
+      expect(guestPlaying.room.players).toHaveLength(2);
+
+      // 快照持續推進：tick 隨時間增長（60Hz 物理步）、時間倒數扣減。
+      // 若 SUBSTEPS 算成 0，tick 永遠停在第一次 loop 的值、時間不減。
+      await new Promise((r) => setTimeout(r, 1500));
+      const collect = (ws: WebSocket): SnapMsg[] => {
+        const snaps: SnapMsg[] = [];
+        ws.on('message', (raw: Buffer) => {
+          const m = JSON.parse(raw.toString()) as SnapMsg;
+          if (m.t === 'snap') snaps.push(m);
+        });
+        return snaps;
+      };
+      const guestSnaps = collect(guestWs);
+      await new Promise((r) => setTimeout(r, 1500));
+      expect(guestSnaps.length).toBeGreaterThanOrEqual(10); // 10Hz 快照
+      const first = guestSnaps[0] as SnapMsg;
+      const last = guestSnaps[guestSnaps.length - 1] as SnapMsg;
+      expect(last.tick - first.tick).toBeGreaterThanOrEqual(30); // 約 1.5 秒 × 60 步
+      expect(last.time).toBeLessThan(first.time - 0.5); // 倒數時間有扣減
+      expect(last.actors.length).toBeGreaterThanOrEqual(1);
+    } finally {
+      hostWs.close();
+      guestWs.close();
+    }
+  }, 30000);
 });

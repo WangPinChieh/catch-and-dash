@@ -12,9 +12,9 @@
 | 類別 | 工具 | 數量 | 結果 |
 |------|------|------|------|
 | 單元（core/save/protocol/AI/存檔/同步/降級） | Vitest | 74 | ✅ 全通過 |
-| 伺服器整合（miniflare） | Vitest + Miniflare 3 | 13 | ✅ 全通過 |
+| 伺服器整合（miniflare） | Vitest + Miniflare 3 | 14 | ✅ 全通過 |
 | 建置驗證（production-build） | Vitest | 4 | ✅ 全通過 |
-| **合計** | | **91 tests / 12 files** | ✅ |
+| **合計** | | **92 tests / 12 files** | ✅ |
 | E2E（desktop + mobile） | Playwright | 31（desktop 16 + mobile 15；感染 HUD 項僅桌面執行、行動版略過） | ✅ 31 通過（CI run 48512754793，2026-12-10） |
 
 ## 單元測試覆蓋明細

@@ -202,3 +202,17 @@ bad_name 拒絕；即使帶了暱稱，伺服器對戰進行中也一律回 409�
 `connect()` 遇已 dispose 直接返回，重進後建房／加入房間的 HTTP 雖成功、卻
 永遠連不上 WebSocket；換新客戶端才可重連。`rosterText`／`statusText` 同理
 留著已銷毀物件的參照，一併清除。
+
+## D027：伺服器主循环 SUBSTEPS 修正（60/SNAPSHOT_HZ，非 1/60×SNAPSHOT_HZ）
+**決策**：`server/src/room.ts` 的每次 loop 固定步數改為
+`Math.max(1, Math.round(60 / SNAPSHOT_HZ))`（10Hz 快照 → 每次 6 個 1/60
+物理步），並補 miniflare 雙 WebSocket 全流程回歸測試：兩人加入 → 房主
+開始 → 雙方收到 `status: 'playing'` → 快照 tick 每秒推進約 60 步、
+倒數時間扣減。
+**理由**：原式 `Math.round(1/60 × SNAPSHOT_HZ)` 把「物理步長 × 快照頻率」
+相乘，SNAPSHOT_HZ=10 時算出 0，`loopTick()` 的 `for (i < SUBSTEPS)` 一次
+都不跑。玩家實測「兩台手機都加入後，遊戲沒辦法開始」即為此因：大廳轉
+playing、客戶端正確進遊戲場景、快照照送（10Hz），但模擬從未 step——
+角色凍住、倒數不減、輸入無效。本機 miniflare 重現確認：修復前 2.5 秒
+24 個快照全部 tick=0；修復後 tick 每秒 +60、時間正常扣減、輸入移動
+有效。回歸測試已驗證：还原舊式測試必失敗（tick 差 0）。

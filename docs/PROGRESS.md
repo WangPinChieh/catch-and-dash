@@ -15,7 +15,7 @@
 
 - `npx tsc --noEmit`（前端 + server）✅
 - `npx eslint .` ✅ 0 errors
-- `npx vitest run` ✅ 91 tests / 12 files（2026-12-10；斷線重連整合測試新增後重跑無破壞）
+- `npx vitest run` ✅ 92 tests / 12 files（本機執行；伺服器 SUBSTEPS 修正新增 miniflare 雙 WS 全流程回歸測試後重跑無破壞）
 - `npx playwright test` ✅ 27 tests（desktop 14 + mobile 13；感染 HUD 項僅桌面執行，
   mobile 略過 1 項）。修復 goTo/BootScene 競態後曾 retries=0 連續 10 次通過；
   再新增第二局逃生點與觸控浮動搖桿回歸項後，retries=0 連續 2 次全量通過
