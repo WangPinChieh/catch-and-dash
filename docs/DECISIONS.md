@@ -216,3 +216,22 @@ playing、客戶端正確進遊戲場景、快照照送（10Hz），但模擬從
 角色凍住、倒數不減、輸入無效。本機 miniflare 重現確認：修復前 2.5 秒
 24 個快照全部 tick=0；修復後 tick 每秒 +60、時間正常扣減、輸入移動
 有效。回歸測試已驗證：还原舊式測試必失敗（tick 差 0）。
+
+## D028：對戰結束回大廳改用 DO alarm + 狀態推導（setTimeout 會隨 DO 休眠遺失）
+**決策**：`server/src/room.ts` 移除「10 秒後回大廳」的 `setTimeout`，改為
+三層保障：(1) `finishMatch()` 把結束時間持久化到 meta 表 `ended_at`，並用
+`scheduleAlarm()`（取較早時間，避免 setAlarm 覆蓋延遲關鍵清理）排定
+DO alarm；(2) `alarm()` 偵測到 `'ended'` 超過 10 秒窗口即 `resetToLobby()`
+（清 sim、status 回 `'lobby'`、重設 seq、廣播大廳）；(3) `lobbyInfo()`
+對超過窗口的 `'ended'` 直接推導回報 `'lobby'`——即使 alarm 因任何原因
+沒跑，重連玩家也能立刻看到可開始的大廳。另修 `start` 處理器：只擋
+`sim.status === 'playing'`，上一輪已結束時房主可立即再開新局（舊式
+`if (this.sim)` 會回 `already_started`）。
+**理由**：Durable Object 休眠（全部玩家鎖屏/切換 App 斷線即可觸發）會
+遺失 `setTimeout`/`setInterval` 回呼。玩家實測回報「加入房間後房主看不到
+開始按鈕」：對戰結束（或中斷）後計時器遺失，status 卡死 `'ended'`，
+客戶端 `onLobby` 僅在 `status === 'lobby'` 時顯示房主的開始按鈕，於是
+永遠不出現。本機 miniflare 實測確認 DO 確實會在全線斷線後休眠並清空記憶體
+連線表。回归測試（server-integration）：結果窗口內立即重開必成功
+（還原舊式必收 `already_started`）；斷線 11 秒後雙人重連，大廳回報
+`'lobby'` 且可再開新局。

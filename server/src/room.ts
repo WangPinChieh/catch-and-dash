@@ -45,9 +45,15 @@ const TICK = 1 / 60;
 // 每次 loop 的固定步數：loop 每 1/SNAPSHOT_HZ 秒跑一次，需補满 60/SNAPSHOT_HZ 個
 // 1/60 物理步（10Hz → 6 步）。之前誤寫 Math.round(1/60 * SNAPSHOT_HZ) = 0，
 // loopTick 的 for 迴圈一次都不跑，模擬永不推進：兩人都進遊戲場景但角色
-// 凍住、倒數不減，看起来像「遊戲沒辦法開始」。
+// 凍住、倒數不減，看起來像「遊戲沒辦法開始」。
 const SUBSTEPS = Math.max(1, Math.round(60 / SNAPSHOT_HZ));
 const ROOM_TTL_SEC = 24 * 3600;
+// 對戰結束後的結果展示時間：超過此窗口，status 'ended' 自動視為 'lobby'。
+// 必須持久化結束時間並用 DO alarm 重啟，不能用 setTimeout：DO 休眠時
+// setTimeout 會遺失，status 卡死 'ended'，房主永遠看不到「開始遊戲」按鈕
+// （見 DECISIONS D028）。
+const ROUND_END_RESET_MS = 10_000;
+const ROUND_END_RESET_SEC = ROUND_END_RESET_MS / 1000;
 
 export class RoomDO {
   private state: DurableObjectState;
@@ -56,7 +62,6 @@ export class RoomDO {
   private sim: Simulation | null = null;
   private loopTimer: ReturnType<typeof setInterval> | null = null;
   private matchId = '';
-  private roundEndTimer: ReturnType<typeof setTimeout> | null = null;
 
   constructor(state: DurableObjectState, env: Env) {
     this.state = state;
@@ -302,7 +307,9 @@ export class RoomDO {
         break;
       }
       case 'start': {
-        if (this.sim) {
+        // 只擋「進行中」的對戰：上一輪已結束（sim 'ended'）但回大廳的 alarm
+        // 還沒跑時，房主仍應能直接開新局（見 DECISIONS D028）。
+        if (this.sim && this.sim.status === 'playing') {
           // 對戰已開始：與「非房主」分開回報。之前兩種情況共用 not_host，
           // 房主第一次按開始已開局（客戶端卻因缺少 playing 轉場而停在大廳），
           // 再按一次會拿到誤導的「只有房主可以開始」（見 DECISIONS D023）。
@@ -366,6 +373,14 @@ export class RoomDO {
 
   async alarm(): Promise<void> {
     const now = Date.now() / 1000;
+    // 回大廳保底：'ended' 超過展示窗口就重置。之前用 setTimeout，DO 休眠
+    // （全部玩家鎖屏/切換 App 斷線）時計時器遺失，status 卡死 'ended'，
+    // reconnect 後房主看不到開始按鈕（見 DECISIONS D028）。
+    const stRow = this.state.storage.sql.exec<{ value: string }>(`SELECT value FROM meta WHERE key = 'status'`).toArray();
+    const edRow = this.state.storage.sql.exec<{ value: number }>(`SELECT value FROM meta WHERE key = 'ended_at'`).toArray();
+    if (stRow[0]?.value === 'ended' && now - Number(edRow[0]?.value ?? Number.NaN) >= ROUND_END_RESET_SEC) {
+      this.resetToLobby();
+    }
     for (const [id, conn] of this.conns) {
       if (conn.disconnectedAt !== null && now - conn.disconnectedAt > RECONNECT_GRACE_SEC) {
         this.removePlayer(id);
@@ -401,7 +416,33 @@ export class RoomDO {
     } catch { /* best effort */ }
     try {
       this.state.storage.deleteAll();
+      // finishMatch 可能已排了回大廳 alarm；房間既已釋放，取消它免得空跑
+      // 二次 release（Coordinator 的房間計數被多扣）。
+      await this.state.storage.deleteAlarm();
     } catch { /* ignore */ }
+  }
+
+  /**
+   * 排定 alarm：setAlarm 會覆蓋舊的 alarm，取較早時間，避免延遲關鍵清理。
+   */
+  private async scheduleAlarm(atMs: number): Promise<void> {
+    const current = await this.state.storage.getAlarm();
+    if (current === null || atMs < current) {
+      await this.state.storage.setAlarm(atMs);
+    }
+  }
+
+  /**
+   * 'ended' 超過結果展示窗口 → 回大廳。同步更新記憶體與持久化狀態，
+   * 並廣播新的大廳快照（客戶端據此重新顯示房主的開始按鈕）。
+   */
+  private resetToLobby(): void {
+    this.sim = null;
+    this.state.storage.sql.exec(`INSERT OR REPLACE INTO meta (key, value) VALUES ('status', 'lobby'), ('ended_at', 0)`);
+    for (const c of this.conns.values()) {
+      c.lastSeq = -1;
+    }
+    this.broadcastLobby();
   }
 
   // ===== 比賽 =====
@@ -429,7 +470,7 @@ export class RoomDO {
       actors,
     });
     this.matchId = `${Date.now().toString(36)}-${crypto.randomUUID().slice(0, 8)}`;
-    this.state.storage.sql.exec(`UPDATE meta SET value = 'playing' WHERE key = 'status'`);
+    this.state.storage.sql.exec(`INSERT OR REPLACE INTO meta (key, value) VALUES ('status', 'playing'), ('ended_at', 0)`);
     this.startLoop();
     this.broadcastLobby();
   }
@@ -443,10 +484,6 @@ export class RoomDO {
     if (this.loopTimer !== null) {
       clearInterval(this.loopTimer);
       this.loopTimer = null;
-    }
-    if (this.roundEndTimer !== null) {
-      clearTimeout(this.roundEndTimer);
-      this.roundEndTimer = null;
     }
   }
 
@@ -513,6 +550,10 @@ export class RoomDO {
       }
     }
     this.state.storage.sql.exec(`UPDATE meta SET value = 'ended' WHERE key = 'status'`);
+    // 持久化結束時間：回大廳的重置靠 alarm + lobbyInfo() 推導，不靠計時器
+    // （DO 休眠會弄丟 setTimeout，見 DECISIONS D028）。
+    this.state.storage.sql.exec(`INSERT OR REPLACE INTO meta (key, value) VALUES ('ended_at', ?)`, Date.now() / 1000);
+    void this.scheduleAlarm(Date.now() + ROUND_END_RESET_MS);
     // 權威戰績寫入（best-effort，不阻塞）
     if (this.env.FIREBASE_SERVICE_ACCOUNT_JSON && this.env.FIREBASE_SERVICE_ACCOUNT_JSON.length > 0) {
       const players = sim.actors.map((a) => {
@@ -528,15 +569,6 @@ export class RoomDO {
         ).catch(() => undefined);
       }
     }
-    // 10 秒後回到大廳
-    this.roundEndTimer = setTimeout(() => {
-      this.sim = null;
-      this.state.storage.sql.exec(`UPDATE meta SET value = 'lobby' WHERE key = 'status'`);
-      for (const c of this.conns.values()) {
-        c.lastSeq = -1;
-      }
-      this.broadcastLobby();
-    }, 10_000);
   }
 
   // ===== 工具 =====
@@ -583,11 +615,21 @@ export class RoomDO {
     const hostId = hostRow[0]?.value ?? '';
     const statusRow = this.state.storage.sql.exec<{ value: string }>(`SELECT value FROM meta WHERE key = 'status'`).toArray();
     const mapRow = this.state.storage.sql.exec<{ value: string }>(`SELECT value FROM meta WHERE key = 'map'`).toArray();
+    // 'ended' 超過展示窗口時直接回報 'lobby'：即使回大廳的 alarm 因任何原因
+    // 沒跑（例如 DO 休眠弄丟計時器），reconnect 的玩家也能立刻看到
+    // 可開始的大廳，房主的開始按鈕不會消失（見 DECISIONS D028）。
+    let status = (statusRow[0]?.value as LobbyInfo['status']) ?? 'lobby';
+    if (status === 'ended') {
+      const edRow = this.state.storage.sql.exec<{ value: number }>(`SELECT value FROM meta WHERE key = 'ended_at'`).toArray();
+      if (Date.now() / 1000 - Number(edRow[0]?.value ?? Number.NaN) >= ROUND_END_RESET_SEC) {
+        status = 'lobby';
+      }
+    }
     return {
       code: this.state.storage.sql.exec<{ value: string }>(`SELECT value FROM meta WHERE key = 'code'`).toArray()[0]?.value ?? '',
       mode: (this.sim?.config.mode as LobbyInfo['mode']) ?? 'classic',
       mapId: mapRow[0]?.value ?? 'amusement',
-      status: (statusRow[0]?.value as LobbyInfo['status']) ?? 'lobby',
+      status,
       hostId,
       players: [...this.conns.values()].map((c) => ({
         id: c.id,

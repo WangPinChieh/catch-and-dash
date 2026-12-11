@@ -12,9 +12,9 @@
 | 類別 | 工具 | 數量 | 結果 |
 |------|------|------|------|
 | 單元（core/save/protocol/AI/存檔/同步/降級） | Vitest | 74 | ✅ 全通過 |
-| 伺服器整合（miniflare） | Vitest + Miniflare 3 | 14 | ✅ 全通過 |
+| 伺服器整合（miniflare） | Vitest + Miniflare 3 | 15 | ✅ 全通過 |
 | 建置驗證（production-build） | Vitest | 4 | ✅ 全通過 |
-| **合計** | | **92 tests / 12 files** | ✅ |
+| **合計** | | **93 tests / 12 files** | ✅ |
 | E2E（desktop + mobile） | Playwright | 31（desktop 16 + mobile 15；感染 HUD 項僅桌面執行、行動版略過） | ✅ 31 通過（CI run 48512754793，2026-12-10） |
 
 ## 單元測試覆蓋明細
@@ -31,7 +31,7 @@
 | save.test.ts | 9 | 存檔讀寫、版本遷移、損毀重設、成就觸發 |
 | multiplayer-sync.test.ts | 4 | 確定性同步、seed 可重現、視野過濾、惡意輸入 |
 | cloud-failure.test.ts | 3 | 無環境變數時安全降級 |
-| server-integration.test.ts | 12 | Worker HTTP API、房間建立/加入、限流、Origin、暱稱過濾、404/400 |
+| server-integration.test.ts | 15 | Worker HTTP API、房間建立/加入、限流、Origin、暱稱過濾、404/400、雙 WS 全流程（開局快照推進、對戰結束後回大廳可再開新局） |
 | production-build.test.ts | 4 | 產物存在、相對路徑、無秘密殘留、zh-Hant |
 
 ## 伺服器整合測試（miniflare，不需雲端帳號）

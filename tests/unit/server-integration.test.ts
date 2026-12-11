@@ -14,7 +14,8 @@ import path from 'node:path';
 
 let mf: Miniflare;
 
-beforeAll(async () => {
+/** 將 server 打包成 worker script（供共享與獨立 miniflare 实例复用）。 */
+async function buildWorkerScript(): Promise<string> {
   const result = await build({
     entryPoints: [path.resolve(__dirname, '../../server/src/index.ts')],
     bundle: true,
@@ -24,7 +25,11 @@ beforeAll(async () => {
     platform: 'neutral',
     mainFields: ['browser', 'module', 'main'],
   });
-  const script = result.outputFiles[0]?.text ?? '';
+  return result.outputFiles[0]?.text ?? '';
+}
+
+beforeAll(async () => {
+  const script = await buildWorkerScript();
   mf = new Miniflare({
     modules: true,
     script,
@@ -243,9 +248,143 @@ describe('WebSocket 完整流程（miniflare 本機 WS 連線）', () => {
     });
   }
 
+  it('對戰結束後回大廳：重連的房主看到的 status 是 lobby、可再開新局（D028 回歸）', async () => {
+    //  Regression：舊實作用 setTimeout「10 秒後回大廳」，DO 休眠（兩支手機
+    //  鎖屏/切 App 導致全線斷線）時計時器遺失，status 卡死 'ended'，
+    //  重進房間後房主永遠看不到「開始遊戲」按鈕（2026-12 實測回報：
+    //  加入房間後房主看不到開始按鈕）。修復：持久化 ended_at + DO alarm
+    //  回大廳 + lobbyInfo() 超過窗口自動推導 'lobby'。
+    //  注意：miniflare 無法定時強制 DO 休眠時機（舊計時器可能趕在休眠前
+    //  跑完），故「確定性」的回歸斷言是結果窗口內可立即重開；後段的
+    //  斷線重連流程驗證的是契約（ended 窗口後必回 lobby、可再開新局）。
+    //  用獨立 miniflare：MAX_ROUND_SEC=1 讓對局 1 秒就結束。
+    const script = await buildWorkerScript();
+    const mf2 = new Miniflare({
+      modules: true,
+      script,
+      compatibilityDate: '2025-04-01',
+      compatibilityFlags: ['nodejs_compat'],
+      durableObjects: {
+        ROOM: { className: 'RoomDO', useSQLite: true },
+        COORDINATOR: { className: 'CoordinatorDO', useSQLite: true },
+      },
+      bindings: { MAX_ACTIVE_ROOMS: '3', MAX_ROUND_SEC: '1' },
+    });
+    try {
+      const create = await mf2.dispatchFetch('http://local/room/create', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', 'cf-connecting-ip': '140.1.1.1' },
+        body: JSON.stringify({ name: '房主' }),
+      });
+      expect(create.status).toBe(200);
+      const host = (await create.json()) as { code: string; playerId: string; ticket: string };
+      const joinRes = await mf2.dispatchFetch('http://local/room/join', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', 'cf-connecting-ip': '140.1.1.2' },
+        body: JSON.stringify({ code: host.code, name: '客人' }),
+      });
+      expect(joinRes.status).toBe(200);
+      const guestInfo = (await joinRes.json()) as { playerId: string; ticket: string };
+      const guestPlayerId = guestInfo.playerId;
+
+      const url = await mf2.ready;
+      const hostWs = await openWs(url, `/ws/${host.code}`, host.ticket);
+      try {
+        hostWs.send(JSON.stringify({ t: 'join', v: 1, code: host.code, name: '房主', ticket: host.ticket }));
+        await waitFor(hostWs, (m) => m.t === 'joined', 'host joined');
+        // 開局需要 ≥2 個 WS 連線，客人也連一條；本測試驗證的主軸是
+        // 「開局→結束→全斷線→重連→lobby→可再開」。
+        const guestWs = await openWs(url, `/ws/${host.code}`, guestInfo.ticket);
+        try {
+          guestWs.send(JSON.stringify({ t: 'join', v: 1, code: host.code, name: '客人', ticket: guestInfo.ticket }));
+          await waitFor(guestWs, (m) => m.t === 'joined', 'guest joined');
+
+          hostWs.send(JSON.stringify({ t: 'start', v: 1, mode: 'classic', mapId: 'amusement' }));
+          type LobbyMsg = { t: string; room: { status: string } };
+          await waitFor(hostWs, (m) => (m as LobbyMsg).t === 'lobby' && (m as LobbyMsg).room.status === 'playing', 'playing');
+          // 對局 1 秒結束：等 'end' 訊息確認模擬已收尾。
+          await waitFor(hostWs, (m) => m.t === 'end', 'end', 8000);
+
+          // 【确定性斷言】對戰剛結束、兩人仍在線（sim 殘留記憶體、status 'ended'）：
+          // 房主立即再開新局必須被允許。舊實作 `if (this.sim)` 會回
+          // already_started，房主在結果窗口內完全無法重開（與休眠弄丟
+          // setTimeout 的疊加效果相同：再也開不了局）。
+          hostWs.send(JSON.stringify({ t: 'start', v: 1, mode: 'classic', mapId: 'amusement' }));
+          const immediate = (await waitFor(
+            hostWs,
+            (m) => m.t === 'error' || (m.t === 'lobby' && (m as LobbyMsg).room?.status === 'playing'),
+            'immediate restart result',
+            5000,
+          )) as { t: string; code?: string };
+          expect(immediate.t, `結果窗口內重開被拒：${immediate.code ?? ''}`).toBe('lobby');
+          // 等第二局也結束再斷線，確保後續斷線情境是 status 'ended'。
+          await waitFor(hostWs, (m) => m.t === 'end', 'end (second match)', 8000);
+        } finally {
+          guestWs.close();
+        }
+      } finally {
+        hostWs.close();
+      }
+
+      // 模擬兩支手機鎖屏/切 App：等待超過 10 秒結果窗口（其間正式環境
+      //  DO 會休眠、舊實作的 setTimeout 會遺失）。
+      await new Promise((r) => setTimeout(r, 11_000));
+
+      // 兩人重連（帶原 playerId，30 秒重連窗口內）：大廳必須回報 lobby，
+      //  否則客戶端不顯示房主的開始按鈕（OnlineScene.onLobby 條件）。
+      //  注意：DO 休眠會清掉記憶體中的連線表，中斷玩家的重連 conn 需
+      //  重新建立，因此開新局前guest也必須先回來。
+      const url2 = await mf2.ready;
+      const guestRejoin = await mf2.dispatchFetch('http://local/room/join', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', 'cf-connecting-ip': '140.1.1.4' },
+        body: JSON.stringify({ code: host.code, playerId: guestPlayerId, name: '客人' }),
+      });
+      expect(guestRejoin.status).toBe(200);
+      const guestRejoinBody = (await guestRejoin.json()) as { playerId: string; ticket: string };
+      expect(guestRejoinBody.playerId).toBe(guestPlayerId);
+
+      const hostRejoin = await mf2.dispatchFetch('http://local/room/join', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', 'cf-connecting-ip': '140.1.1.3' },
+        body: JSON.stringify({ code: host.code, playerId: host.playerId, name: '房主' }),
+      });
+      expect(hostRejoin.status).toBe(200);
+      const hostRejoinBody = (await hostRejoin.json()) as { ticket: string; playerId: string };
+      expect(hostRejoinBody.playerId).toBe(host.playerId);
+
+      const guestWs2 = await openWs(url2, `/ws/${host.code}`, guestRejoinBody.ticket);
+      const hostWs2 = await openWs(url2, `/ws/${host.code}`, hostRejoinBody.ticket);
+      try {
+        guestWs2.send(JSON.stringify({ t: 'join', v: 1, code: host.code, name: '客人', ticket: guestRejoinBody.ticket }));
+        hostWs2.send(JSON.stringify({ t: 'join', v: 1, code: host.code, name: '房主', ticket: hostRejoinBody.ticket }));
+        type LobbyMsg = { t: string; room: { status: string; players: unknown[]; hostId: string } };
+        const joined = (await waitFor(hostWs2, (m) => m.t === 'joined', 'host rejoin joined')) as LobbyMsg;
+        expect(joined.room.status).toBe('lobby');
+        expect(joined.room.hostId).toBe(host.playerId);
+
+        // 房主能再開新局：不得回 already_started／not_host／not_enough。
+        hostWs2.send(JSON.stringify({ t: 'start', v: 1, mode: 'classic', mapId: 'amusement' }));
+        const next = (await waitFor(
+          hostWs2,
+          (m) => m.t === 'error' || (m.t === 'lobby' && (m as LobbyMsg).room?.status === 'playing'),
+          'second match result',
+          5000,
+        )) as { t: string; code?: string; room?: { status: string } };
+        expect(next.t, `開始被拒：${next.code ?? ''}`).toBe('lobby');
+        expect(next.room?.status).toBe('playing');
+      } finally {
+        hostWs2.close();
+        guestWs2.close();
+      }
+    } finally {
+      await mf2.dispose();
+    }
+  }, 60000);
+
   it('兩人加入後房主開始：大廳轉 playing、快照 tick 持續推進、倒數時間扣減', async () => {
     //  Regression：SUBSTEPS 誤算為 0 時模擬永不 step，兩人進場景後角色凍住，
-    //  看起来像「遊戲沒辦法開始」（2026-12 實測發現）。
+    //  看起來像「遊戲沒辦法開始」（2026-12 實測發現）。
     const create = await mf.dispatchFetch('http://local/room/create', {
       method: 'POST',
       headers: { 'content-type': 'application/json', 'cf-connecting-ip': '130.1.1.1' },
